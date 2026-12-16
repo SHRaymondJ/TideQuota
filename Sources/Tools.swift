@@ -47,6 +47,8 @@ enum Tools {
     static func environment(_ tool:URL) -> [String:String] {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = [tool.deletingLastPathComponent().path,find("node")?.deletingLastPathComponent().path, "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"].compactMap{$0}.joined(separator:":")
+        // Never forward the launcher's project directory to a provider.
+        for variable in ["PWD", "OLDPWD", "INIT_CWD"] { env.removeValue(forKey: variable) }
         env["LANG"] = "en_US.UTF-8"
         env["NO_COLOR"] = "1"
         return env

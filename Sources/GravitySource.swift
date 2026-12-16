@@ -41,7 +41,7 @@ enum GravitySource {
     static func fetch(onIdentity: @escaping (String?) -> Void) -> Reading {
         guard let tool = Tools.find("agy") else {
             onIdentity(nil)
-            return unavailable(L("请安装 Antigravity CLI 并登录。", "Install Antigravity CLI and sign in."))
+            return .missingClient(name, L("按需安装 Antigravity CLI（agy）并登录。", "Install Antigravity CLI (agy) and sign in to enable it."))
         }
         return fetch(onIdentity: onIdentity, invoke: { run(tool, $0) })
     }

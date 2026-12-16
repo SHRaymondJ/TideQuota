@@ -39,9 +39,9 @@ enum CodexSource {
             }
         }
         guard let url = Tools.find("codex", extra: bundles) else {
-            return empty(L("未找到 Codex，请安装并登录 Codex。", "Install Codex and sign in."))
+            return .missingClient("Codex", L("按需安装 Codex 后登录 ChatGPT。", "Install Codex and sign in with ChatGPT to enable it."))
         }
-        return fetch(executable: url, timeout: 22)
+        return fetch(executable: url, timeout: 22, retryTransport: true)
     }
 
     private static func empty(_ note: String, accountChanged: Bool? = nil) -> Reading {
@@ -77,7 +77,24 @@ enum CodexSource {
         return result
     }
 
-    static func fetch(executable: URL, timeout: TimeInterval) -> Reading {
+    static func fetch(executable: URL, timeout: TimeInterval, retryTransport: Bool = false) -> Reading {
+        do {
+            return try query(executable: executable, timeout: timeout)
+        } catch {
+            // The old process and pipes have closed. Retry one read-only session
+            // after a transport failure, never a sign-out, switch or parsing error.
+            if retryTransport && error is Failure {
+                Thread.sleep(forTimeInterval: 0.4)
+                return fetch(executable: executable, timeout: timeout)
+            }
+            if case Failure.timeout = error {
+                return empty(L("Codex 查询超时，请稍后刷新。", "Codex timed out. Refresh later."))
+            }
+            return empty(L("请检查 Codex 登录和网络后重试。", "Check Codex sign-in and connectivity, then retry."))
+        }
+    }
+
+    private static func query(executable: URL, timeout: TimeInterval) throws -> Reading {
         let process = Process(), input = Pipe(), output = Pipe()
         let done = DispatchSemaphore(value: 0)
         process.executableURL = executable
@@ -141,42 +158,36 @@ enum CodexSource {
         func send(_ request: String) throws {
             try writer.write(contentsOf: Data((request + "\n").utf8))
         }
-        do {
-            guard fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1) == 0 else { throw Failure.broken }
-            try send(#"{"id":0,"method":"initialize","params":{"clientInfo":{"name":"tide_quota","title":"TideQuota","version":"2.0"}}}"#)
-            let (id, initialized) = try nextReply()
-            guard id == 0, try decoder.decode(Reply<Header>.self, from: initialized).result != nil else { throw Failure.broken }
-            try send(#"{"method":"initialized","params":{}}"#)
-            // Run the two potentially network-bound RPCs concurrently.
-            try send(#"{"id":1,"method":"account/read","params":{"refreshToken":false}}"#)
-            try send(#"{"id":2,"method":"account/rateLimits/read"}"#)
-            var identity: Account?
-            var limits: Usage?
-            while identity == nil || limits == nil {
-                let (id, data) = try nextReply()
-                if id == 1 {
-                    guard let current = try decoder.decode(Reply<Account>.self, from: data).result else {
-                        throw Failure.broken
-                    }
-                    guard let profile = current.account else { return empty(L("请先登录 Codex。", "Sign in to Codex.")) }
-                    guard profile.type == "chatgpt" else { return empty(L("请用 ChatGPT 账号登录 Codex。", "Sign in to Codex with ChatGPT.")) }
-                    identity = current
-                } else if id == 2 {
-                    limits = try decoder.decode(Reply<Usage>.self, from: data).result
-                    if limits == nil { return empty(L("未能查询 Codex 额度，请检查登录和网络。", "Check your Codex sign-in and connection.")) }
+        guard fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1) == 0 else { throw Failure.broken }
+        try send(#"{"id":0,"method":"initialize","params":{"clientInfo":{"name":"tide_quota","title":"TideQuota","version":"2.0"}}}"#)
+        let (id, initialized) = try nextReply()
+        guard id == 0, try decoder.decode(Reply<Header>.self, from: initialized).result != nil else { throw Failure.broken }
+        try send(#"{"method":"initialized","params":{}}"#)
+        // Run the two potentially network-bound RPCs concurrently.
+        try send(#"{"id":1,"method":"account/read","params":{"refreshToken":false}}"#)
+        try send(#"{"id":2,"method":"account/rateLimits/read"}"#)
+        var identity: Account?
+        var limits: Usage?
+        while identity == nil || limits == nil {
+            let (id, data) = try nextReply()
+            if id == 1 {
+                guard let current = try decoder.decode(Reply<Account>.self, from: data).result else {
+                    throw Failure.broken
                 }
+                guard let profile = current.account else { return empty(L("请先登录 Codex。", "Sign in to Codex.")) }
+                guard profile.type == "chatgpt" else { return empty(L("请用 ChatGPT 账号登录 Codex。", "Sign in to Codex with ChatGPT.")) }
+                identity = current
+            } else if id == 2 {
+                limits = try decoder.decode(Reply<Usage>.self, from: data).result
+                if limits == nil { return empty(L("未能查询 Codex 额度，请检查登录和网络。", "Check your Codex sign-in and connection.")) }
             }
-            try send(#"{"id":3,"method":"account/read","params":{"refreshToken":false}}"#)
-            let (last, confirmation) = try nextReply()
-            guard last == 3, let identity, let limits,
-                  try decoder.decode(Reply<Account>.self, from: confirmation).result == identity
-            else { return empty(L("Codex 账号已变更，请刷新。", "Codex account changed. Refresh again."), accountChanged: true) }
-            return reading(identity, limits)
-        } catch Failure.timeout {
-            return empty(L("Codex 查询超时，请稍后刷新。", "Codex timed out. Refresh later."))
-        } catch {
-            return empty(L("未能读取 Codex，请检查登录或更新客户端。", "Check your sign-in or update Codex."))
         }
+        try send(#"{"id":3,"method":"account/read","params":{"refreshToken":false}}"#)
+        let (last, confirmation) = try nextReply()
+        guard last == 3, let identity, let limits,
+              try decoder.decode(Reply<Account>.self, from: confirmation).result == identity
+        else { return empty(L("Codex 账号已变更，请刷新。", "Codex account changed. Refresh again."), accountChanged: true) }
+        return reading(identity, limits)
     }
 
     private enum Failure: Error { case timeout, broken }

@@ -2,6 +2,7 @@
 set -eu
 state="$(dirname "$0")"
 test "$1" = --safe-mode
+[[ . -ef "$HOME/Library/Application Support/TideQuota/Claude" ]] || { touch "$state/wrong-directory"; exit 1; }
 mode="$(cat "$state/mode")"
 if test "${2:-}" = auth; then
     test "$3 $4" = 'status --json'

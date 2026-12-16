@@ -13,7 +13,7 @@ fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/TideQuota-tests.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
-mkdir -p "$work/home"
+mkdir -p "$work/home/Library/Application Support"
 /usr/bin/install -m 700 Tests/Fixtures/claude.sh "$work/fake-cli"
 common=(Sources/Data.swift Sources/Tools.swift Sources/Gravity.swift)
 run() {

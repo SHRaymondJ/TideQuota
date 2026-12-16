@@ -38,6 +38,12 @@ struct Reading: Codable, Equatable {
     var owner: String? = nil
     var windows: [QuotaWindow]? = nil
     var accountChanged: Bool? = nil
+    enum Setup: String, Codable { case missingClient, reviewFolder }
+    var setup: Setup? = nil
+
+    static func missingClient(_ name: String, _ message: String) -> Self {
+        Reading(name: name, remaining: nil, observed: nil, reset: nil, period: "", note: message, setup: .missingClient)
+    }
 
     static func unavailable(_ name: String) -> Reading {
         Reading(name: name, remaining: nil, observed: nil, reset: nil, period: "", note: L("暂无额度记录", "No usage data yet"))
@@ -48,6 +54,8 @@ struct Reading: Codable, Equatable {
     }
     var label: String {
         if let p = percent { return "\(p)%" }
+        if setup == .missingClient { return L("未安装","No CLI") }
+        if setup == .reviewFolder { return L("待设置","Set up") }
         return observed == nil ? L("待同步", "Pending") : L("已过期", "Expired")
     }
     func validated(at date: Date) -> Self {

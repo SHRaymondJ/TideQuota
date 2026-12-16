@@ -30,7 +30,8 @@ func unit() throws {
     precondition(ClaudeSource.parse(idle.replacingOccurrences(of: " (all models)", with: " (Opus only)"), now: now) == nil)
     let ambiguous = idle.replacingOccurrences(of: "19% used Resets", with: "19% used Sonnet only 92% used Resets")
     precondition(ClaudeSource.parse(ambiguous, now: now) == nil)
-    precondition(ClaudeSource.fetch(using: nil).percent == nil)
+    precondition(ClaudeSource.fetch(using: nil).setup == .missingClient)
+    precondition(ClaudeSource.workspace?.lastPathComponent == "Claude")
     for mode in ["normal", "slow", "blocked", "loggedout", "apikey", "partial", "changed", "stalled"] {
         try mode.write(to: root.appendingPathComponent("mode"), atomically: true, encoding: .utf8)
         let start=Date()
@@ -43,9 +44,20 @@ func unit() throws {
         } else {
             precondition(r.percent == nil && !mark("unsafe"))
         }
+        precondition(!mark("wrong-directory"))
+        if mode == "blocked" { precondition(r.setup == .reviewFolder) }
         if mode == "changed" { precondition(r.owner == nil && mark("switched")) }
         if mode == "stalled" { precondition(elapsed < 9) }
     }
+    // A pre-existing symlink must not redirect a query into a personal project.
+    if let folder = ClaudeSource.workspace {
+        let isolated = root.appendingPathComponent("home").resolvingSymlinksInPath()
+        precondition(folder.resolvingSymlinksInPath().path.hasPrefix(isolated.path + "/"))
+        let moved = root.appendingPathComponent("original-workspace")
+        try FileManager.default.moveItem(at:folder, to:moved)
+        try FileManager.default.createSymbolicLink(at:folder, withDestinationURL:moved)
+        precondition(ClaudeSource.workspace == nil)
+    } else { preconditionFailure("Missing dedicated folder") }
     print("passed")
 }
 

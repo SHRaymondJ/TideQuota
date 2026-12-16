@@ -1,0 +1,44 @@
+name: Publish verified macOS release
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'SHRaymondJ/TideQuota' && github.ref_type == 'tag'
+    runs-on: macos-26
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the tag matches the release
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(sed -n 's/^release=//p' package.sh)"
+          test -s "Docs/$GITHUB_REF_NAME.md"
+      - name: Run offline checks
+        run: bash Tests/run.sh
+      - name: Build, verify signatures, mount and inspect the disk image
+        run: |
+          bash build.sh
+          bash package.sh
+          cd ..
+          shasum -a 256 -c "TideQuota-${GITHUB_REF_NAME#v}-macOS.dmg.sha256"
+      - name: Publish the verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="../TideQuota-${GITHUB_REF_NAME#v}-macOS.dmg"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "TideQuota ${GITHUB_REF_NAME#v} · 潮汐额度" --notes-file "Docs/$GITHUB_REF_NAME.md" \
+            "$image" "$image.sha256" Docs/TideQuota-Guide.pdf

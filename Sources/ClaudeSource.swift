@@ -4,15 +4,34 @@ import Darwin
 enum ClaudeSource {
     private struct Status: Decodable {
         let loggedIn: Bool
-        let authMethod, email, orgId, configDirectory: String?
+        let authMethod, email, orgId: String?
     }
 
     private struct Account {
         let key, label: String
-        let config: URL
     }
 
-    private static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
+    // Never inspect recent Claude sessions or run commands inside a user project.
+    // All installations use the same dedicated location across version upgrades.
+    static var workspace: URL? {
+        let fm = FileManager.default
+        guard let root = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        var directory = root
+        for name in ["TideQuota", "Claude"] {
+            directory.appendPathComponent(name, isDirectory: true)
+            do {
+                try fm.createDirectory(at: directory, withIntermediateDirectories: false,
+                                       attributes: [.posixPermissions: 0o700])
+            } catch {
+                guard (error as? CocoaError)?.code == .fileWriteFileExists else { return nil }
+            }
+            guard let info = try? fm.attributesOfItem(atPath: directory.path),
+                  info[.type] as? FileAttributeType == .typeDirectory,
+                  info[.ownerAccountID] as? UInt32 == getuid() else { return nil }
+        }
+        return directory
+    }
+
     private static var executable: URL? { Tools.find("claude", extra: ["~/.claude/local/claude"]) }
 
     // Only retain a redacted label and an opaque account + organization key.
@@ -23,13 +42,13 @@ enum ClaudeSource {
               status.loggedIn, status.authMethod == "claude.ai",
               let email = status.email?.trimmingCharacters(in: .whitespacesAndNewlines),
               email.contains("@") else { return nil }
-        let config = status.configDirectory.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
         return Account(key: Identity.key("claude|" + email.lowercased() + "|" + (status.orgId ?? "")),
-                       label: Identity.mask(email), config: config ?? home.appendingPathComponent(".claude"))
+                       label: Identity.mask(email))
     }
 
     static func currentKey() -> String? {
-        executable.flatMap { account($0, in: home)?.key }
+        guard let cli = executable, let directory = workspace else { return nil }
+        return account(cli, in: directory)?.key
     }
 
     static func fetch() -> Reading { fetch(using: executable) }
@@ -39,57 +58,27 @@ enum ClaudeSource {
             Reading(name: "Claude", remaining: nil, observed: nil, reset: nil, period: "", note: reason,
                     account: user?.label, owner: user?.key, accountChanged: accountChanged)
         }
-        guard let cli else { return missing(L("请安装 Claude Code，并登录订阅账号。", "Install Claude Code and sign in with a subscription.")) }
-        guard let before = account(cli, in: home) else {
+        guard let cli else { return .missingClient("Claude", L("按需安装 Claude Code，登录订阅账号。", "Install Claude Code and sign in with a subscription.")) }
+        guard let directory = workspace else { return missing(L("无法创建独立的额度查询目录。", "Cannot create the dedicated quota folder.")) }
+        guard let before = account(cli, in: directory) else {
             return missing(L("未识别 Claude Code 订阅账号，请检查登录状态。", "Check your Claude Code subscription sign-in."))
         }
-        for directory in workspaces(before.config) {
-            guard directory == home || account(cli, in: directory)?.key == before.key else { continue }
-            let result = usage(cli, in: directory)
-            if case .untrusted = result { continue }
-            guard let after = account(cli, in: home), before.key == after.key else {
-                return missing(L("账号已变化，请重新刷新。", "Account changed. Refresh again."), accountChanged: true)
-            }
-            switch result {
-            case .value(var reading):
-                reading.account = after.label
-                reading.owner = after.key
-                return reading
-            case .blocked: return missing(L("请先打开 Claude Code，完成登录或首次设置。", "Open Claude Code to finish setup or sign in."), after)
-            case .unavailable: return missing(L("未读到额度，请在 Claude Code 中检查 /usage。", "Check /usage in Claude Code."), after)
-            case .untrusted: break
-            }
+        let result = usage(cli, in: directory)
+        guard let after = account(cli, in: directory), before.key == after.key else {
+            return missing(L("账号已变化，请重新刷新。", "Account changed. Refresh again."), accountChanged: true)
         }
-        return missing(L("请在已信任的项目中打开 Claude Code，再刷新。", "Open Claude Code in a trusted project, then refresh."), before)
-    }
-
-    // Use only Claude's small session descriptors, never transcripts or auth files.
-    // Keep no path in the widget cache. The CLI makes its own trust decision.
-    private static func workspaces(_ config: URL) -> [URL] {
-        struct Session: Decodable { let cwd: String }
-        let fm = FileManager.default
-        let root = config.appendingPathComponent("sessions")
-        let keys: Set<URLResourceKey> = [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey]
-        let urls = (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: Array(keys),
-                                                options: [.skipsHiddenFiles])) ?? []
-        let recent: [(URL, Date)] = urls.compactMap { url in
-            guard url.pathExtension == "json", let v = try? url.resourceValues(forKeys: keys),
-                  v.isRegularFile == true, (v.fileSize ?? .max) <= 65_536,
-                  let modified = v.contentModificationDate else { return nil }
-            return (url, modified)
+        switch result {
+        case .value(var reading):
+            reading.account = after.label
+            reading.owner = after.key
+            return reading
+        case .blocked: return missing(L("请先打开 Claude Code，完成登录或首次设置。", "Open Claude Code to finish setup or sign in."), after)
+        case .unavailable: return missing(L("未读到额度，请在 Claude Code 中检查 /usage。", "Check /usage in Claude Code."), after)
+        case .untrusted:
+            var row = missing(L("在终端粘贴，核对专用目录后再确认。", "Paste in Terminal and review the folder."), after)
+            row.setup = .reviewFolder
+            return row
         }
-        var result = [URL]()
-        for (url, _) in recent.sorted(by: { $0.1 > $1.1 }).prefix(12) {
-            guard let data = try? Data(contentsOf: url),
-                  let cwd = try? JSONDecoder().decode(Session.self, from: data).cwd,
-                  cwd.hasPrefix("/") else { continue }
-            let folder = URL(fileURLWithPath: cwd, isDirectory: true).standardizedFileURL
-            guard folder.path != "/", !result.contains(folder), fm.isReadableFile(atPath: folder.path) else { continue }
-            result.append(folder)
-            if result.count == 2 { break }
-        }
-        if !result.contains(home) { result.append(home) }
-        return result
     }
 
     private enum Outcome { case value(Reading), untrusted, blocked, unavailable }

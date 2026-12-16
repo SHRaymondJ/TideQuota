@@ -283,6 +283,10 @@ final class Agent: NSObject, NSApplicationDelegate {
             model.value = Snapshot.example(now)
             render(Details(store:model),"Example")
             render(CardSurface(snapshot:model.value,now:now,refresh:{}).frame(width:344,height:164),"Widget")
+            model.value.rows[1] = Reading(name:"Claude",remaining:nil,observed:nil,reset:nil,period:"",note:L("在终端粘贴，核对专用目录后再确认。","Paste in Terminal and review the folder."),setup:.reviewFolder)
+            model.value.rows[2] = .missingClient("Antigravity",L("按需安装 Antigravity CLI（agy）并登录。","Install Antigravity CLI (agy) and sign in to enable it."))
+            render(Details(store:model),"FirstRun")
+            render(CardSurface(snapshot:model.value,now:now,refresh:{}).frame(width:344,height:164),"FirstWidget")
             model.value = .blank
             render(Details(store:model),"Empty")
             let iso = ISO8601DateFormatter()

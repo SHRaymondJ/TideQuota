@@ -39,6 +39,21 @@ This build uses an ad hoc signature and has no Apple notarization. macOS may blo
 
 TideQuota follows the accounts available to these **local command-line clients**. Browsers, IDEs and T3 sessions may use different accounts. API key billing balances are outside the scope of this widget. A missing client, unsupported output or an unverified identity can leave that provider blank.
 
+### One-time Claude Code setup
+
+TideQuota creates `~/Library/Application Support/TideQuota/Claude` at launch or on the first Claude check. It always runs Claude Code in `--safe-mode` from this dedicated folder to read `/usage`. It does not open recent projects or inspect Claude session files. You do not need to grant access to Documents or enable Full Disk Access.
+
+If Claude Code asks you to trust a folder, follow these steps once.
+
+1. In the **Claude** row of the main window, click **Copy setup command**. Paste it into Terminal and run it. The equivalent command is shown below.
+
+   ```sh
+   cd "$HOME/Library/Application Support/TideQuota/Claude" && claude --safe-mode
+   ```
+
+2. Review the path and contents before deciding whether to trust **only this folder**. TideQuota never accepts the prompt for you.
+3. Exit Claude Code and refresh the Claude row. If you decline, Claude usage may remain unavailable. Codex and Antigravity continue to work independently.
+
 ## Refresh and account changes
 
 - Background checks run every **5 minutes** by default. Choose **2, 5 or 10 minutes** in Settings. Results appear independently as each provider responds.

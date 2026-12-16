@@ -68,6 +68,7 @@ private struct Gauge: View {
 private struct ProviderRow: View {
     @ObservedObject var store: Store
     let index: Int
+    @State private var copied = false
     @AppStorage("privateMode") private var hideAccount = false
     var body: some View {
         let row = store.value.rows[index]
@@ -103,7 +104,10 @@ private struct ProviderRow: View {
                     }.buttonStyle(.plain).foregroundStyle(tone).disabled(busy)
                         .accessibilityLabel(L("刷新 ","Refresh ")+row.name).help(L("仅刷新 ","Only refresh ")+row.name)
                 }
-                if let account = row.account, !hideAccount {
+                if row.setup != nil {
+                    Text(row.setup == .missingClient ? L("未找到客户端 · 可选","Client not found · Optional") : L("首次使用 · 独立目录","First use · Dedicated folder"))
+                        .foregroundStyle(muted).font(.system(size:12))
+                } else if let account = row.account, !hideAccount {
                     Text(account).foregroundStyle(muted).font(.system(size:12)).lineLimit(1).privacySensitive()
                 } else {
                     Text(busy && row.owner == nil ? L("核对当前账号…","Checking account…") : (row.owner == nil ? L("暂未取得用量","Usage unavailable") : L("当前登录账号","Signed in")))
@@ -126,8 +130,26 @@ private struct ProviderRow: View {
                         }
                     }.padding(.vertical,7).accessibilityHidden(true)
                 } else {
-                    Text(row.note).font(.system(size:12.5)).foregroundStyle(pearl).lineLimit(2)
-                        .fixedSize(horizontal:false,vertical:true).frame(height:38,alignment:.center)
+                    if row.setup == .reviewFolder {
+                        VStack(alignment:.leading,spacing:3) {
+                            HStack(spacing:14) {
+                                Button {
+                                    let board = NSPasteboard.general
+                                    board.clearContents()
+                                    copied = board.setString(#"cd "$HOME/Library/Application Support/TideQuota/Claude" && claude --safe-mode"#, forType:.string)
+                                } label: {
+                                    Label(copied ? L("已复制","Copied") : L("复制设置命令","Copy setup command"),systemImage:copied ? "checkmark" : "doc.on.doc")
+                                }
+                                Button(L("查看目录","Show folder")) {
+                                    if let dir = ClaudeSource.workspace { NSWorkspace.shared.open(dir) }
+                                }
+                            }.foregroundStyle(mint).buttonStyle(.plain).font(.system(size:12,weight:.semibold))
+                            Text(row.note).font(.system(size:11.5)).foregroundStyle(pearl).lineLimit(1).minimumScaleFactor(0.87)
+                        }.frame(height:38,alignment:.center)
+                    } else {
+                        Text(row.note).font(.system(size:12.5)).foregroundStyle(pearl).lineLimit(2)
+                            .fixedSize(horizontal:false,vertical:true).frame(height:38,alignment:.center)
+                    }
                 }
             }.frame(height:91)
         }.padding(.leading,17).padding(.trailing,16).frame(height:121)

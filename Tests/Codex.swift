@@ -15,15 +15,15 @@ enum Test {
             return
         }
         let tool = URL(fileURLWithPath:CommandLine.arguments[0])
-        for mode in ["ok","secondary","expired","over","flat","switch","mismatch","wrongBucket","timeout","exitEarly","exitInit","signedOut","apiKey","malformed","unknown","noUser","overflow"] {
+        for mode in ["ok","retryOnce","secondary","expired","over","flat","switch","mismatch","wrongBucket","timeout","exitEarly","exitInit","signedOut","apiKey","malformed","unknown","noUser","overflow"] {
             setenv("TIDE_CASE",mode,1)
             let start=Date()
-            let r=CodexSource.fetch(executable:tool,timeout:0.7)
+            let r=CodexSource.fetch(executable:tool,timeout:0.7,retryTransport:mode=="retryOnce")
             let elapsed=Date().timeIntervalSince(start)
             print("Codex",mode,Int(elapsed * 1000),"ms")
             precondition(elapsed < 3, "Codex stalled: \(mode)")
             switch mode {
-            case "ok","flat":
+            case "ok","flat","retryOnce":
                 precondition(r.percent == 27 && r.period == L("7 天","7d") && r.owner != nil)
                 precondition(r.account == Identity.mask("fixture@example.invalid"))
             case "secondary": precondition(r.percent == 50 && r.period == L("5 小时","5h"))
@@ -39,6 +39,13 @@ enum Test {
     static func fakeServer(_ mode:String) {
         if mode=="timeout" { signal(SIGTERM,SIG_IGN);sleep(12);return }
         if mode=="exitEarly" {return}
+        if mode=="retryOnce" {
+            let marker = URL(fileURLWithPath:CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent("retry")
+            if !FileManager.default.fileExists(atPath:marker.path) {
+                try! Data().write(to:marker)
+                return
+            }
+        }
         func emit(_ obj: [String:Any]) {
             let data = try! JSONSerialization.data(withJSONObject:obj)
             FileHandle.standardOutput.write(data.prefix(3))
