@@ -4,8 +4,8 @@ set -uo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 umask 077
 
-version=2.0.0
-digest=a61f1340317170a589b05008b246e80672450723b450bce74ba31c3df0eddb2f
+version=2.0.1
+digest=08d416463c4a2f722b5330d2dd3ad413d53e5c5986a9c1807686c73a9de444e6
 url="https://github.com/SHRaymondJ/TideQuota/releases/download/v$version/TideQuota-$version-macOS.dmg"
 mode=install
 dest= image= target= work= stage= mountpoint=
@@ -73,10 +73,10 @@ case "$(uname -m)" in arm64|x86_64) ;; *) finish 3 unsupported "Expected Apple s
 # Ad hoc signatures alone do not prove origin. Pin the release's full code
 # directory hashes for both architectures, including the widget, for offline checks.
 check_bundle() {
-    local bundle=$1 id=$2 info="$1/Contents/Info.plist" arch expected
+    local bundle=$1 id=$2 info="$1/Contents/Info.plist" arch expected release=$5
     [[ -d "$bundle" && ! -L "$bundle" && -f "$info" && ! -L "$info" ]] || return 1
     [[ $(plutil -extract CFBundleIdentifier raw "$info") == "$id" ]] || return 1
-    [[ $(plutil -extract CFBundleShortVersionString raw "$info") == "$version" ]] || return 1
+    [[ $(plutil -extract CFBundleShortVersionString raw "$info") == "$release" ]] || return 1
     codesign --verify --strict --all-architectures --deep "$bundle" || return 1
     for arch in arm64 x86_64; do
         if [[ $arch == arm64 ]]; then expected=$3; else expected=$4; fi
@@ -86,11 +86,20 @@ check_bundle() {
 }
 check_app() {
     check_bundle "$1" app.tidequota.mac \
+        921bfb3dfda6524e8fe2ec4a16df125d710ca008394cc82c244d753060e89e1e \
+        540ad5d45e45660452982675327562ad6ef871cad3c772780794db50ce967f17 "$version" &&
+    check_bundle "$1/Contents/PlugIns/TideWidget.appex" app.tidequota.mac.Widget \
+        d84c603904f56c253839325689e5bc0e0f97d5f44d56f19f5d8705669cdaafc1 \
+        3bc0b5dc5db2690f2a821af77338323e109520c7fa3853229e18dad19cc438db "$version"
+}
+# 2.0.1 updates the manual. Keep a verified 2.0.0 installation in place.
+check_previous_install() {
+    check_bundle "$1" app.tidequota.mac \
         6a77835a0a6ebf46039e04ec52c6e5973656aa640051cfbcef07013d6345f55f \
-        81f9afc887528e56406f1101c86a4f20f59ede2c9046d67556c564eff23aa5be &&
+        81f9afc887528e56406f1101c86a4f20f59ede2c9046d67556c564eff23aa5be 2.0.0 &&
     check_bundle "$1/Contents/PlugIns/TideWidget.appex" app.tidequota.mac.Widget \
         c5bd405a0c70b83c1887980b13273d4bddb328f557f06d2feb8f9664e346cc5a \
-        f61ecdac69c55fb75e9820b8eea97371515e91a5d0e592973359f184a203d1b4
+        f61ecdac69c55fb75e9820b8eea97371515e91a5d0e592973359f184a203d1b4 2.0.0
 }
 installed() {
     if (( launch )); then
@@ -118,8 +127,13 @@ if [[ $mode != --verify-only ]]; then
         conflict "The application directory is inaccessible or is a file."
     fi
     if present "$target"; then
-        check_app "$target" 2>/dev/null || conflict "Existing app differs from the pinned release. Nothing was replaced or launched."
-        installed already_installed
+        if check_app "$target" 2>/dev/null; then
+            installed already_installed
+        elif check_previous_install "$target" 2>/dev/null; then
+            version=2.0.0
+            installed already_installed
+        fi
+        conflict "Existing app does not match a known release. Nothing was replaced or launched."
     fi
     [[ $mode != --check ]] || finish 0 ready "Compatible Mac. TideQuota is not installed here."
 fi

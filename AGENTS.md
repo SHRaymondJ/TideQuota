@@ -16,7 +16,7 @@ Use the logged-in user's account on **macOS 26+** (Apple silicon or Intel). No a
 (
   set -eu
   action=install
-  expected=8d2cb8e632755f98427adce10daf68ea4522c03820ecf9eb2eb46f1e16a58dde
+  expected=28719d3f0f6d85fa2a76311aec010c9f910b845fab313bba78d81564d1b3b4d8
   work=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/TideQuota-agent.XXXXXXXX")
   trap '/bin/rm -f "$work/install.sh" && /bin/rmdir "$work"' EXIT
   /usr/bin/curl -q --fail --silent --show-error --location --retry 2 \
@@ -52,7 +52,7 @@ Each installer invocation prints one JSON object on stdout with `status`, `versi
 | 5 or 6 | `download_failed` or `verification_failed` | Retry a transient download error. Stop on a digest or signature failure. Never skip verification. |
 | 7 or 8 | `install_failed` or `launch_failed` | Report the message and run `--check` to see if a verified copy exists. |
 
-The installer checks the [v2.0.0 disk image](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.0.0) SHA-256, bundle IDs, versions and signed code hashes for both architectures of the app and widget. To use an existing official download, add `--dmg "/absolute/path/to/file.dmg"` to the install or verify command only.
+The installer checks the [v2.0.1 disk image](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.0.1) SHA-256, bundle IDs, versions and signed code hashes for both architectures of the app and widget. An existing verified 2.0.0 app is kept in place. Report its actual version and share the [updated PDF](Docs/TideQuota-Guide.pdf) without reinstalling. To use an existing official 2.0.1 download, add `--dmg "/absolute/path/to/file.dmg"` to the install or verify command only.
 
 ## If macOS blocks first launch · 首次打开被拦截
 
@@ -65,7 +65,7 @@ Report **installed**, **opened** and **widget added** separately. `--launch` onl
 
 **给中文用户的说明**
 
-先核对提示原文和安装路径。分别说明是否已安装、是否已打开、是否已添加小组件。请求打开成功后，如果用户看到拦截提示，先暂停。脚本自动校验安装包，手动安装请按[中文步骤](README.zh-CN.md#安装到通知中心)核验。
+先核对提示原文和安装路径。分别说明是否已安装、是否已打开、是否已添加小组件。请求打开成功后，如果用户看到拦截提示，先暂停。已装有验证通过的 2.0.0 时，请保留应用、说明实际版本并提供[新版手册](Docs/TideQuota-Guide.pdf)。脚本自动校验安装包，手动安装请按[中文步骤](README.zh-CN.md#安装到通知中心)核验。
 
 - **来源不明、校验失败、已损坏、将损坏电脑或检测到恶意软件**时，停止操作，保留拦截，不引导放行。
 - **只问是否打开从互联网下载的应用**时，由用户核对应用名称，确认信任后自行点“打开”。
