@@ -4,7 +4,7 @@
 
 [English](README.md) · [中英双语使用手册（PDF）](Docs/TideQuota-Guide.pdf) · [更新记录](CHANGELOG.md)
 
-[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.1/TideQuota-2.1.1-macOS.dmg) · [首次打开被拦截](#首次打开被拦截) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
+[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.2/TideQuota-2.1.2-macOS.dmg) · [首次打开被拦截](#首次打开被拦截) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
 
 **让 AI 助手帮你安装** · [给 Agent 的安装说明](AGENTS.md) · [查看安装脚本](install.sh)
 
@@ -15,9 +15,11 @@
 需要 macOS 26 或更高版本。助手会校验安装包，保留已有的应用。遇到系统安全提示，由你决定是否允许。最后在[通知中心添加小组件](#安装到通知中心)。
 
 <p align="center">
-  <img src="Docs/zh/Widget.png" width="344" alt="潮汐额度通知中心小组件，含三个水球和刷新按钮">
+  <img src="Docs/zh/Widget.png" width="344" alt="通知中心的三个额度水球、重置倒计时和刷新按钮">
   <img src="Docs/zh/Single.png" width="164" alt="小号单项组件，展示两个额度周期">
 </p>
+
+水球下方直接显示**多久后重置**，例如“3天20小时后重置”。小号组件分行显示各周期的倒计时。服务还没有给出时间时显示“重置待定”。
 
 点右上角的**刷新**就能原地更新。点水球可以打开详情，查看登录账号、每个周期的剩余额度和重置时间。菜单栏不用再挤一个图标。
 
@@ -32,10 +34,10 @@
 
 需要 **macOS 26 或更高版本**。通用安装包包含 Apple 芯片和 Intel 两种架构，目前只在 Apple 芯片 Mac 上做过实机测试。
 
-1. 从 [2.1.1 发布页](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.1) 下载 DMG 和同名的 [校验文件](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.1/TideQuota-2.1.1-macOS.dmg.sha256)。把两个文件放在同一文件夹，在该目录打开终端，运行下面的命令。看到文件名后显示 `OK` 再继续。使用官方 Agent 安装脚本时，这一步会自动完成。
+1. 从 [2.1.2 发布页](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.2) 下载 DMG 和同名的 [校验文件](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.2/TideQuota-2.1.2-macOS.dmg.sha256)。把两个文件放在同一文件夹，在该目录打开终端，运行下面的命令。看到文件名后显示 `OK` 再继续。使用官方 Agent 安装脚本时，这一步会自动完成。
 
    ```sh
-   shasum -a 256 -c TideQuota-2.1.1-macOS.dmg.sha256
+   shasum -a 256 -c TideQuota-2.1.2-macOS.dmg.sha256
    ```
 
 2. 打开 DMG，把**潮汐额度**拖入“应用程序”，再从那里打开。若由 Agent 安装，请打开它报告的位置，通常是 `~/Applications/TideQuota.app`。遇到警告时，先看[首次打开被拦截](#首次打开被拦截)。

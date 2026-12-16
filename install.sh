@@ -4,8 +4,8 @@ set -uo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 umask 077
 
-version=2.1.1
-digest=585c3dd9b9658231777b0d92b2de2cf010e405bb98b0346cf6fbd19da8ecec54
+version=2.1.2
+digest=cf8fd9197595df35d5073e7dcc86d6bc3f720634d92719770dbf681d5b71000c
 url="https://github.com/SHRaymondJ/TideQuota/releases/download/v$version/TideQuota-$version-macOS.dmg"
 mode=install
 dest= image= target= work= stage= mountpoint=
@@ -86,11 +86,19 @@ check_bundle() {
 }
 check_app() {
     check_bundle "$1" app.tidequota.mac \
+        39648550ab91fb72d48f7a1bccebdad9cd508abf2bbec3db51aa99e37ed05441 \
+        2c42206a12dc587d27333525004c5a0eaa23d416576370c612603ce75cd7e5fd "$version" &&
+    check_bundle "$1/Contents/PlugIns/TideWidget.appex" app.tidequota.mac.Widget \
+        27701d4937997a11bd10996f0ecc89c4b82b3adc4daf403ee7471dfa3608699f \
+        b52443ed36567071f67a56b48adac3c9cebd455fd0180ee8879a36e20728ed70 "$version"
+}
+check_211() {
+    check_bundle "$1" app.tidequota.mac \
         3ad8580028e23d4bb64ae4060aea315647a3fce957baf1ae4178fcb5b0755600 \
-        f6360a9c34a65bda6ed2b01df9a12c887152107c56e958ba81de55e32fa9faa4 "$version" &&
+        f6360a9c34a65bda6ed2b01df9a12c887152107c56e958ba81de55e32fa9faa4 2.1.1 &&
     check_bundle "$1/Contents/PlugIns/TideWidget.appex" app.tidequota.mac.Widget \
         cd327b69e5e097fddff42305cbb7fb0a6d7a80eebd3523eccf0d34940c0a4d9c \
-        4441f407751e654361a91636721907a27a5e699847246c464b6400935d302e5b "$version"
+        4441f407751e654361a91636721907a27a5e699847246c464b6400935d302e5b 2.1.1
 }
 check_210() {
     check_bundle "$1" app.tidequota.mac \
@@ -144,6 +152,9 @@ if [[ $mode != --verify-only ]]; then
     fi
     if present "$target"; then
         if check_app "$target" 2>/dev/null; then
+            installed already_installed
+        elif check_211 "$target" 2>/dev/null; then
+            version=2.1.1
             installed already_installed
         elif check_210 "$target" 2>/dev/null; then
             version=2.1.0

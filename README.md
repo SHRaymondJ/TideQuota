@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-CN.md) · [Bilingual guide (PDF)](Docs/TideQuota-Guide.pdf) · [What’s new](CHANGELOG.md)
 
-[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.1/TideQuota-2.1.1-macOS.dmg) · [Blocked on first launch?](#if-macos-blocks-the-first-launch) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
+[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.2/TideQuota-2.1.2-macOS.dmg) · [Blocked on first launch?](#if-macos-blocks-the-first-launch) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
 
 **Install with an AI agent** · [Agent instructions](AGENTS.md) · [Review the installer](install.sh)
 
@@ -15,9 +15,11 @@ Send this to an agent that can run commands on your Mac.
 Requires macOS 26 or later. The agent checks the release and leaves existing copies in place. You review any macOS prompts and [add the widget](#install).
 
 <p align="center">
-  <img src="Docs/en/Widget.png" width="344" alt="TideQuota widget with three quota orbs and a Sync button">
+  <img src="Docs/en/Widget.png" width="344" alt="Three quota orbs with reset countdowns and a Sync button">
   <img src="Docs/en/Single.png" width="164" alt="Small pinned widget showing both quota windows">
 </p>
+
+The timer under each orb shows **time until reset**. For example, `3d 20h` means three days and twenty hours left. A dash means the service has not reported a reset time. On the small widget, each row has its own timer.
 
 Click **Sync** to refresh in place. Click an orb to see the signed-in account, reset times and individual limits. The widget leaves your menu bar free.
 
@@ -32,10 +34,10 @@ Each orb shows the **lowest remaining percentage** across the provider’s repor
 
 Requires **macOS 26 or later**. The Universal build includes Apple silicon and Intel. Hardware testing has been on Apple silicon only.
 
-1. Get the DMG and its [checksum file](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.1/TideQuota-2.1.1-macOS.dmg.sha256) from the [2.1.1 release](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.1). Keep them together. In Terminal, run this command in that folder. Continue only if the image name is followed by `OK`. The official agent installer checks the image automatically.
+1. Get the DMG and its [checksum file](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.2/TideQuota-2.1.2-macOS.dmg.sha256) from the [2.1.2 release](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.2). Keep them together. In Terminal, run this command in that folder. Continue only if the image name is followed by `OK`. The official agent installer checks the image automatically.
 
    ```sh
-   shasum -a 256 -c TideQuota-2.1.1-macOS.dmg.sha256
+   shasum -a 256 -c TideQuota-2.1.2-macOS.dmg.sha256
    ```
 
 2. Open the DMG, drag **TideQuota** to **Applications**, then open the installed copy. If an agent installed it, use the path it reported, usually `~/Applications/TideQuota.app`. For warnings, see [If macOS blocks the first launch](#if-macos-blocks-the-first-launch).

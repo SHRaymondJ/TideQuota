@@ -20,7 +20,7 @@ Use the logged-in user's account on **macOS 26+** (Apple silicon or Intel). No a
 (
   set -eu
   action=install
-  expected=0e4c090c5991006e96a74546cc973c96f3399714e4e24ddc8370e4957c8cb1c1
+  expected=21f48479d7c304aad0bc20eb3e321e7ca03e9cb84b28cd4ad7d0ac9a001b723f
   work=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/TideQuota-agent.XXXXXXXX")
   trap '/bin/rm -f "$work/install.sh" && /bin/rmdir "$work"' EXIT
   /usr/bin/curl -q --fail --silent --show-error --location --retry 2 \
@@ -56,7 +56,7 @@ Each installer invocation prints one JSON object on stdout with `status`, `versi
 | 5 or 6 | `download_failed` or `verification_failed` | Retry a transient download error. Stop on a digest or signature failure. Never skip verification. |
 | 7 or 8 | `install_failed` or `launch_failed` | Report the message and run `--check` to see if a verified copy exists. |
 
-The installer checks the [v2.1.1 disk image](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.1) SHA-256, bundle IDs, versions and signed code hashes for both architectures of the app and widget. To use an existing official 2.1.0 download, add `--dmg "/absolute/path/to/file.dmg"` to the install or verify command only.
+The installer checks the [v2.1.2 disk image](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.2) SHA-256, bundle IDs, versions and signed code hashes for both architectures of the app and widget. To use an existing official 2.1.2 download, add `--dmg "/absolute/path/to/file.dmg"` to the install or verify command only.
 
 ## Existing installations · 已有安装
 
@@ -64,9 +64,9 @@ Report the version you actually verified. A 2.0.x installation needs a [one-time
 
 按实际核验的版本报告结果。2.0.x 用户需要先[手动升级一次](README.zh-CN.md#升级潮汐额度)，已有中号组件可以保留。安装器报告冲突时，不得直接覆盖旧版。从 2.1.0 起默认每天向 GitHub Releases 查询新版，下载更新仍需单独选择。定制版本或只读位置需手动升级。
 
-If 2.1.0 times out downloading 2.1.1, point to the verified manual upgrade steps. The longer download limit takes effect after installing 2.1.1. Keep any existing app in place unless explicitly authorized to upgrade it.
+If 2.1.0 times out downloading an update, point to the verified manual upgrade steps. The longer download limit takes effect after installing 2.1.1. Keep any existing app in place unless explicitly authorized to upgrade it.
 
-如果 2.1.0 下载 2.1.1 超时，请按手动升级说明校验安装包。延长下载时限的修复在装好 2.1.1 后生效。未经明确授权升级，请保留现有应用。
+如果 2.1.0 下载更新超时，请按手动升级说明校验安装包。延长下载时限的修复在装好 2.1.1 后生效。未经明确授权升级，请保留现有应用。
 
 ## If macOS blocks first launch · 首次打开被拦截
 
