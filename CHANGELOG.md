@@ -2,6 +2,13 @@
 
 [English overview](README.md) · [中文首页](README.zh-CN.md)
 
+## v2.1.2
+
+[Release notes · 版本说明](Docs/v2.1.2.md)
+
+- See the time left until reset under each orb. Single-service widgets show each limit separately. English timers use shorter labels and larger digits. These countdowns add no quota requests.
+- 水球下方显示距离重置还有多久，单服务组件分行显示各周期的倒计时。英文版精简文字、放大数字。倒计时不增加额度查询。
+
 ## v2.1.1
 
 [Release notes · 版本说明](Docs/v2.1.1.md)

@@ -55,7 +55,7 @@ struct TideCard: View {
         if items.contains(where: { $0.row.cached == true }) || dates.max()?.localStamp(now) != stamp {
             return L("最早 ", "Oldest ") + stamp
         }
-        return L("更新 ", "Updated ") + stamp
+        return L("更新 ", "As of ") + stamp
     }
 
     private func showUpdate(_ items: [CardItem]) -> Bool {
@@ -146,7 +146,7 @@ struct TideCard: View {
     private func small(_ item: CardItem, scale s: CGFloat) -> some View {
         VStack(spacing: 2*s) {
             HStack(spacing: 1*s) {
-                Text(item.name).font(.system(size: (item.id == 2 ? 11 : 13)*s, weight: .semibold))
+                Text(item.name).font(.system(size: (item.id == 2 && !TideLanguage.english ? 11 : 13)*s, weight: .semibold))
                     .minimumScaleFactor(0.8)
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
@@ -161,7 +161,7 @@ struct TideCard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.spoken(now, includeStatus: false) + ", " + status([item]))
         }
-        .padding(.horizontal, 13*s).frame(maxWidth: 164*s, maxHeight: 164*s)
+        .padding(.horizontal, 11*s).frame(maxWidth: 164*s, maxHeight: 164*s)
     }
 
     var body: some View {
@@ -189,12 +189,22 @@ extension Snapshot {
     }
 }
 
+private extension QuotaWindow {
+    var cardTitle: String {
+        switch minutes {
+        case 300: return L("短期", "Short")
+        case 10080: return L("每周", "Week")
+        default: return shortTitle
+        }
+    }
+}
+
 private struct CardItem: Identifiable {
     let id: Int
     let row: Reading
     let pending: Bool
 
-    var name: String { id == 2 ? "Antigravity · Gemini" : row.name }
+    var name: String { id == 2 ? L("Antigravity · Gemini", "Antigravity") : row.name }
     private var label: String { row.percent == nil && pending ? "…" : row.label }
 
     func orb(_ diameter: CGFloat) -> some View {
@@ -213,21 +223,38 @@ private struct CardItem: Identifiable {
         .frame(width: diameter, height: diameter)
     }
 
-    private func detail(_ now: Date) -> String {
+    private func notice(_ now: Date) -> String? {
         if row.cached == true, let seen = row.observed { return L("缓存 ", "Cached ") + seen.localStamp(now) }
         if row.percent == nil {
             guard !pending, let seen = row.observed else { return "" }
             return L("上次 ", "Last ") + seen.localStamp(now)
         }
         if row.hasMissingWindow { return L("部分周期缺失","Partial data") }
-        return [row.shortPeriod, row.reset?.localStamp(now)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        return nil
+    }
+
+    private func countdown(_ reset: Date?, at now: Date, scale s: CGFloat) -> some View {
+        HStack(spacing: 4*s) {
+            if TideLanguage.english {
+                Image(systemName: "timer").font(.system(size: 10*s, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.72))
+            }
+            Text(ResetCountdown(until: reset, at: now).cardLabel)
+                .allowsTightening(true).minimumScaleFactor(0.76)
+        }
     }
 
     func caption(_ now: Date, scale s: CGFloat) -> some View {
-        Text(detail(now))
-            .font(.system(size: 10.5*s, weight: .medium)).monospacedDigit()
-            .foregroundStyle(row.cached == true || row.hasMissingWindow ? .orange : .white.opacity(0.73))
-            .minimumScaleFactor(0.78).frame(height: 13*s)
+        Group {
+            if let message = notice(now) {
+                Text(message)
+            } else {
+                countdown(row.reset, at: now, scale: s)
+            }
+        }
+        .font(.system(size: (TideLanguage.english ? 12.5 : 11)*s, weight: .medium)).monospacedDigit()
+        .foregroundStyle(row.cached == true || row.hasMissingWindow ? .orange : .white.opacity(0.86))
+        .minimumScaleFactor(0.78).frame(height: (TideLanguage.english ? 15 : 13)*s)
     }
 
     var windows: [QuotaWindow] {
@@ -242,10 +269,15 @@ private struct CardItem: Identifiable {
         VStack(spacing: 2*s) {
             ForEach(Array(windows.prefix(2).enumerated()), id: \.offset) { _, window in
                 HStack(spacing: 2*s) {
-                    Text(window.shortTitle).frame(width: 34*s, alignment: .leading)
+                    if windows.count > 1 {
+                        Text(window.cardTitle).frame(width: (TideLanguage.english ? 32 : 24)*s, alignment: .leading)
+                    }
                     Text(window.label).foregroundStyle(tones[id]).fontWeight(.bold)
-                    Spacer(minLength: 0)
-                    Text(window.reset?.localStamp(now) ?? "—").foregroundStyle(.white.opacity(0.76))
+                        .frame(width: 30*s, alignment: .trailing)
+                    countdown(window.reset, at: now, scale: s)
+                        .font(.system(size: (TideLanguage.english ? 12 : 11)*s, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.86))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .minimumScaleFactor(0.78).monospacedDigit().frame(height: 15*s)
             }
@@ -259,11 +291,11 @@ private struct CardItem: Identifiable {
         if !pending && (row.percent == nil || windows.isEmpty) { parts.append(label) }
         if includeStatus {
             if pending { parts.append(L("同步中","Syncing")) }
-            if row.cached == true || row.hasMissingWindow { parts.append(detail(now)) }
+            if let message = notice(now), !message.isEmpty { parts.append(message) }
         }
         for window in windows {
             parts.append(window.shortTitle + " " + window.label)
-            if let reset = window.reset { parts.append(L("重置 ", "Resets ") + reset.localStamp(now)) }
+            parts.append(ResetCountdown(until: window.reset, at: now).label)
         }
         return parts.joined(separator: ", ")
     }

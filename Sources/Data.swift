@@ -21,6 +21,43 @@ enum TideLanguage {
 func L(_ zh:String,_ en:String) -> String { TideLanguage.english ? en : zh }
 
 
+/// A duration is a property of a quota window. Only its reported reset date
+/// tells us how much of that duration remains.
+enum ResetCountdown: Equatable {
+    case unknown, pending, underMinute, minutes(Int), hours(Int, Int), days(Int, Int)
+
+    init(until reset: Date?, at now: Date) {
+        guard let reset, let seconds = Int(exactly: reset.timeIntervalSince(now).rounded(.down))
+        else { self = .unknown; return }
+        guard reset > now else { self = .pending; return }
+        switch seconds {
+        case ..<60: self = .underMinute
+        case ..<3600: self = .minutes(seconds / 60)
+        case ..<86400: self = .hours(seconds / 3600, seconds / 60 % 60)
+        default: self = .days(seconds / 86400, seconds / 3600 % 24)
+        }
+    }
+
+    var label: String { text(compact: false) }
+    var cardLabel: String { text(compact: true) }
+
+    private func text(compact: Bool) -> String {
+        let duration: String
+        switch self {
+        case .unknown: return L("重置待定", compact ? "—" : "Reset unknown")
+        case .pending: return L("等待重置", compact ? "Pending" : "Reset pending")
+        case .underMinute: return L("1分钟内重置", compact ? "<1m" : "Resets in <1m")
+        case let .minutes(m):
+            duration = L("\(m)分钟", "\(m)m")
+        case let .hours(h, m):
+            duration = L("\(h)小时", "\(h)h") + (m == 0 ? "" : L("\(m)分", " \(m)m"))
+        case let .days(d, h):
+            duration = L("\(d)天", "\(d)d") + (h == 0 ? "" : L("\(h)小时", " \(h)h"))
+        }
+        return L(duration + "后重置", compact ? duration : "Resets in " + duration)
+    }
+}
+
 struct QuotaWindow: Codable, Equatable {
     let title: String
     let remaining: Double
@@ -88,6 +125,33 @@ struct Reading: Codable, Equatable {
         windows?.first { $0.title == period && $0.reset == reset }?.shortTitle ?? period
     }
     var hasMissingWindow: Bool { missingWindow == true }
+    /// WidgetKit can render these entries from the existing snapshot without
+    /// asking the provider for new readings. All columns share the same ticks.
+    func countdownDates(from now: Date, showWindows: Bool) -> [Date] {
+        guard let observed, observed <= now.addingTimeInterval(300) else { return [] }
+        let dates: [Date]
+        if showWindows, let windows, !windows.isEmpty {
+            dates = windows.compactMap(\.reset)
+        } else if let reset, percent != nil {
+            dates = [reset]
+        } else {
+            return []
+        }
+        let expires = observed.addingTimeInterval(1800)
+        var changes = [Date]()
+        var previous = now
+        while previous.addingTimeInterval(60) < expires {
+            let tick = previous.addingTimeInterval(60)
+            if dates.contains(where: { end in
+                end > tick && ResetCountdown(until: end, at: tick) != ResetCountdown(until: end, at: previous)
+            }) {
+                changes.append(tick)
+            }
+            previous = tick
+        }
+        return changes
+    }
+
     func validated(at date: Date) -> Self {
         guard remaining != nil || windows?.isEmpty == false else { return self }
         guard let seen = observed, seen <= date.addingTimeInterval(300),

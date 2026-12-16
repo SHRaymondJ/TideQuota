@@ -94,6 +94,7 @@ struct TideEntry: TimelineEntry {
         // yesterday's balance in a second row while the host app is asleep.
         for i in ids where value.rows.indices.contains(i) {
             let row = value.rows[i]
+            dates.formUnion(row.countdownDates(from: now, showWindows: ids.count == 1))
             var events = row.windows?.compactMap(\.reset) ?? []
             if let reset = row.reset { events.append(reset) }
             if let seen = row.observed {

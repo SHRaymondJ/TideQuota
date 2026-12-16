@@ -22,7 +22,7 @@ enum UpdatePhase: Equatable {
 
 extension Store {
     static var version: String {
-        Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "2.1.1"
+        Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "2.1.2"
     }
     var supportsInstall: Bool {
         Bundle.main.bundleIdentifier == TideRelease.officialID &&

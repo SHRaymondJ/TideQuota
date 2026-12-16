@@ -10,10 +10,49 @@ enum ReadingChecks {
             return
         }
         let now = ISO8601DateFormatter().date(from: "2026-12-16T06:00:00Z")!
+        countdowns(now)
         try windows(now)
         providers(now)
         codex()
         print("Reading, expiry, identity and timeout checks passed")
+    }
+
+    static func countdowns(_ now: Date) {
+        func countdown(_ seconds: Double) -> ResetCountdown {
+            ResetCountdown(until: now.addingTimeInterval(seconds), at: now)
+        }
+        precondition(ResetCountdown(until: nil, at: now).label == L("重置待定", "Reset unknown"))
+        precondition(countdown(-1) == .pending && countdown(0) == .pending)
+        precondition(countdown(0.1) == .underMinute && countdown(59) == .underMinute)
+        precondition(countdown(60).label == L("1分钟后重置", "Resets in 1m"))
+        precondition(countdown(3599) == .minutes(59))
+        precondition(countdown(3600).label == L("1小时后重置", "Resets in 1h"))
+        precondition(countdown(6900).label == L("1小时55分后重置", "Resets in 1h 55m"))
+        precondition(countdown(86399) == .hours(23,59))
+        precondition(countdown(86400).label == L("1天后重置", "Resets in 1d"))
+        precondition(countdown(331980).label == L("3天20小时后重置", "Resets in 3d 20h"))
+
+        precondition(countdown(331980).cardLabel == L("3天20小时后重置", "3d 20h"))
+        precondition(countdown(6900).cardLabel == L("1小时55分后重置", "1h 55m"))
+        precondition(countdown(59).cardLabel == L("1分钟内重置", "<1m"))
+        precondition(ResetCountdown(until:nil, at:now).cardLabel == L("重置待定", "—"))
+
+        let short = now.addingTimeInterval(270)
+        let week = now.addingTimeInterval(331980)
+        let row = QuotaCommand.reading("Codex", [
+            .init(title:"5h", left:70, reset:short, minutes:300),
+            .init(title:"7d", left:23, reset:week, minutes:10080)
+        ], "", now:now)!
+        precondition(row.reset == week)
+        let medium = row.countdownDates(from: now, showWindows:false)
+        let single = row.countdownDates(from: now, showWindows:true)
+        precondition(medium.count == 1 && single.contains(medium[0]))
+        precondition(single.prefix(4) == [60,120,180,240].map { now.addingTimeInterval($0) }[...])
+        precondition(single.allSatisfy { $0 < now.addingTimeInterval(1800) })
+        let noDate = Reading(name:"Claude", remaining:100, observed:now, reset:nil, period:"5h", note:"")
+        precondition(noDate.countdownDates(from:now, showWindows:false).isEmpty)
+        let next = now.addingTimeInterval(1799)
+        precondition(row.countdownDates(from:next, showWindows:true).isEmpty)
     }
 
     static func windows(_ now: Date) throws {
