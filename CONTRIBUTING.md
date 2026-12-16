@@ -1,0 +1,42 @@
+# 参与开发 · Contributing
+
+## 中文
+
+欢迎用中文或英文提交问题和改进。普通故障请说明版本、安装方式、复现步骤和实际结果。可能涉及账号泄露或代码执行的问题，请先阅读 [安全报告指引](SECURITY.md)。
+
+### 本地验证
+
+使用 Apple 芯片 Mac、macOS 26 或更高版本，以及带 macOS 26 或更新 SDK 的完整 Xcode。在项目根目录运行以下命令。
+
+```sh
+bash Tests/run.sh
+bash build.sh
+```
+
+第一条命令用模拟客户端测试三家服务的用量读取、身份变化和异常处理，无需登录。第二条命令构建应用和小组件，并验证本机签名。产物位于 `build/Derived/Build/Products/Release/TideQuota.app`。本机签名只用于开发测试，发布前需另行评估分发签名与公证。
+
+如需额外诊断，手动运行 `bash Tests/run.sh --live`。该选项会在离线测试后尝试调用已安装的真实客户端，沿用其登录状态，可能联网。它只显示状态和耗时，不能替代实际切号测试，也无需在贡献前运行。CI 禁止使用此选项。
+
+### 提交变更
+
+- 每次围绕一个问题修改。涉及额度解析或账号切换时，补一个能复现问题的离线用例，并确认退出或切换后不会显示上一账号的读数。
+- 改动交互时，在通知中心单独验证刷新和打开详情，说明已验证的行为和仍需实机确认的部分。
+- 请使用虚构样本。提交前检查差异，排除个人配置、真实用量、凭据和签名材料。持续集成只测试与构建，不负责发布。
+
+## English
+
+Issues and pull requests are welcome in English or Chinese. Include versions, installation method, steps and observed behavior in bug reports. For possible account exposure or code execution, read [Security](SECURITY.md) first.
+
+### Local checks
+
+Use an Apple silicon Mac with macOS 26 or later and a full Xcode installation containing the macOS 26 SDK or newer. From the project root, run `bash Tests/run.sh` followed by `bash build.sh`.
+
+The offline suite uses synthetic clients for all three providers and requires no sign-in. The build compiles the app and its widget, then verifies the local ad hoc signature. The result is `build/Derived/Build/Products/Release/TideQuota.app`. Distribution signing and notarization are separate steps.
+
+For optional local diagnostics, run `bash Tests/run.sh --live`. After the offline checks it invokes available clients with their existing sign-ins and may contact their services. It reports status and timing only. This cannot verify a real account switch. CI rejects this option.
+
+### Sending changes
+
+- Keep changes focused. For provider or account changes, add a reproducible offline example and check that switching accounts or signing out clears the previous quota.
+- For interaction changes, test refresh and opening details separately in Notification Center. Say what you checked and what still needs a device.
+- Use fictional examples. Review your diff for personal settings, real usage, credentials and signing material. CI only tests and builds.

@@ -1,0 +1,412 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+
+/* Begin PBXBuildFile section */
+		F648885291D2C76CA8100BEF /* Card.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB3576B112B22FF81E178BE /* Card.swift */; };
+		6813EB541136789EEB5C683E /* Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = C204E333CC9EB4C534DF9168 /* Data.swift */; };
+		AA0907E05820F213EE5DC1DC /* Orb.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE6D8662FC4DFCE059D9CAAB /* Orb.swift */; };
+		351E7EF6204570B19ACB1E5A /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = B70EF8F287B988A45022836E /* App.swift */; };
+		465CA54BE6CE26FD2EB830B3 /* Gravity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A614B66625CD2A57C6E0C2A2 /* Gravity.swift */; };
+		02418913AF300CBEEB40044B /* Hover.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDFDE8D894A105444E38E1D2 /* Hover.swift */; };
+		FDA857AF74D015B66CDFE195 /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66268956A31A9492E59E4381 /* Tools.swift */; };
+		2B7CB8816BCE02A418B8F6B1 /* CodexSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F2837F96E9AAF19C4D7426F /* CodexSource.swift */; };
+		41988F8045316FBA81A41722 /* ClaudeSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A7FBB2763A35AB33BE5F15 /* ClaudeSource.swift */; };
+		AE8E4BB95CBDA4466AB35697 /* GravitySource.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC42C201AF961AAD8728941 /* GravitySource.swift */; };
+		F4F45E3335648F6263BF5325 /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B53D58FCC7828BB45CE7F9 /* Dashboard.swift */; };
+		0022EB0E8C0CB3E299870116 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65533A282DA64E8C5F71F02A /* Store.swift */; };
+		3F7F3B1AE5141C528B7EAF6D /* Tide.icns in Resources */ = {isa = PBXBuildFile; fileRef = CBC518F759F47C666D3564E2 /* Tide.icns */; };
+		68CF632A61A9D28EC1A12756 /* Card.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB3576B112B22FF81E178BE /* Card.swift */; };
+		45D06DAEFB12C52E05F81BDB /* Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = C204E333CC9EB4C534DF9168 /* Data.swift */; };
+		16EF205FB36238F719CD6351 /* Orb.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE6D8662FC4DFCE059D9CAAB /* Orb.swift */; };
+		D47DD0534B67676D3227864F /* Widget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41D14756F461535C4B19DB75 /* Widget.swift */; };
+		EE1A0E30326FE6B81B64F5E0 /* TideWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = C7685908CC6DF37A93C60E9C /* TideWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		40726BD96D9BFF0C41C52FC9 = {isa = PBXBuildFile; fileRef = C1E36C75A6B6E7BC0D47881C; };
+		3EBA30C52BCF234D369E98C7 = {isa = PBXBuildFile; fileRef = C1E36C75A6B6E7BC0D47881C; };
+		30992B5EF23F45ADDC7FCB08 = {isa = PBXBuildFile; fileRef = F63197A13D9AB7EF8C0EA0F6; };
+		1E928D9FA73E8365E8F6EBAF = {isa = PBXBuildFile; fileRef = F63197A13D9AB7EF8C0EA0F6; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		028046BEC4ABC34EAC673732 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy;
+			containerPortal = 4813494D137E1631BBA301D5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EBA9E6FDB020A6AAA97FB00C;
+			remoteInfo = TideWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C4C44C6103173953F6C21BBD /* Embed App Extensions */ = {isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				EE1A0E30326FE6B81B64F5E0 /* TideWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		B70EF8F287B988A45022836E /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App.swift"; sourceTree = "<group>"; };
+		7AB3576B112B22FF81E178BE /* Card.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Card.swift"; sourceTree = "<group>"; };
+		C204E333CC9EB4C534DF9168 /* Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Data.swift"; sourceTree = "<group>"; };
+		A614B66625CD2A57C6E0C2A2 /* Gravity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Gravity.swift"; sourceTree = "<group>"; };
+		FDFDE8D894A105444E38E1D2 /* Hover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Hover.swift"; sourceTree = "<group>"; };
+		66268956A31A9492E59E4381 /* Tools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tools.swift"; sourceTree = "<group>"; };
+		9F2837F96E9AAF19C4D7426F /* CodexSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CodexSource.swift"; sourceTree = "<group>"; };
+		D1A7FBB2763A35AB33BE5F15 /* ClaudeSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClaudeSource.swift"; sourceTree = "<group>"; };
+		CCC42C201AF961AAD8728941 /* GravitySource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GravitySource.swift"; sourceTree = "<group>"; };
+		E1B53D58FCC7828BB45CE7F9 /* Dashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Dashboard.swift"; sourceTree = "<group>"; };
+		65533A282DA64E8C5F71F02A /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store.swift"; sourceTree = "<group>"; };
+		FE6D8662FC4DFCE059D9CAAB /* Orb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Orb.swift"; sourceTree = "<group>"; };
+		EEFF4C620A6E4FA742834597 /* Widget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Widget.entitlements"; sourceTree = "<group>"; };
+		41D14756F461535C4B19DB75 /* Widget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Widget.swift"; sourceTree = "<group>"; };
+		CBC518F759F47C666D3564E2 /* Tide.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "Tide.icns"; sourceTree = "<group>"; };
+		D43401F78D148C49CCAFA8C8 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
+		8ACF7C32BFDB57476499689E /* Widget-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widget-Info.plist"; sourceTree = "<group>"; };
+		FDFF5BA6CFDB95C516D5111B /* TideQuota.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TideQuota.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C7685908CC6DF37A93C60E9C /* TideWidget.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = TideWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		85ADDE5073EAA8B26DC8CEF4 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		C37A612CF46CCBB9BB1B4C93 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		8C7843C10ABAC2FB4E00BBA0 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		F7B860DB40E02C3BF234DAC3 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		447DC81CE230A7C4D4960257 /* Frameworks */ = {isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9AAA7CE3D2F14CC46ACAED9 /* Frameworks */ = {isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		CAF85B0888D78F1F83771A07 /* Sources */ = {isa = PBXGroup;
+			children = (
+				B70EF8F287B988A45022836E /* App.swift */,
+				7AB3576B112B22FF81E178BE /* Card.swift */,
+				C204E333CC9EB4C534DF9168 /* Data.swift */,
+				A614B66625CD2A57C6E0C2A2 /* Gravity.swift */,
+				FDFDE8D894A105444E38E1D2 /* Hover.swift */,
+				66268956A31A9492E59E4381 /* Tools.swift */,
+				9F2837F96E9AAF19C4D7426F /* CodexSource.swift */,
+				D1A7FBB2763A35AB33BE5F15 /* ClaudeSource.swift */,
+				CCC42C201AF961AAD8728941 /* GravitySource.swift */,
+				E1B53D58FCC7828BB45CE7F9 /* Dashboard.swift */,
+				65533A282DA64E8C5F71F02A /* Store.swift */,
+				FE6D8662FC4DFCE059D9CAAB /* Orb.swift */,
+				EEFF4C620A6E4FA742834597 /* Widget.entitlements */,
+				41D14756F461535C4B19DB75 /* Widget.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		BD12731D7BC9B843D8523E65 /* Assets */ = {isa = PBXGroup;
+			children = (
+				CBC518F759F47C666D3564E2 /* Tide.icns */,
+			);
+			path = Assets;
+			sourceTree = "<group>";
+		};
+		5AB413D93C4A9AB5E8E95974 /* Xcode */ = {isa = PBXGroup;
+			children = (
+				F63197A13D9AB7EF8C0EA0F6,
+				C1E36C75A6B6E7BC0D47881C,
+				D43401F78D148C49CCAFA8C8 /* App-Info.plist */,
+				8ACF7C32BFDB57476499689E /* Widget-Info.plist */,
+			);
+			path = Xcode;
+			sourceTree = "<group>";
+		};
+		4EDC8BFAFC6BD936B849F38C /* Products */ = {isa = PBXGroup;
+			children = (
+				FDFF5BA6CFDB95C516D5111B /* TideQuota.app */,
+				C7685908CC6DF37A93C60E9C /* TideWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		0BB0765602CC9BA993BEA866 /* Main Group */ = {isa = PBXGroup;
+			children = (
+				CAF85B0888D78F1F83771A07 /* Sources */,
+				BD12731D7BC9B843D8523E65 /* Assets */,
+				5AB413D93C4A9AB5E8E95974 /* Xcode */,
+				4EDC8BFAFC6BD936B849F38C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		BEC2D7B81DCB2398AFE198AC /* TideQuota */ = {isa = PBXNativeTarget;
+			buildConfigurationList = 3FD7124DF3949FDF7EAEBC54 /* Build configuration list for PBXNativeTarget "TideQuota" */;
+			buildPhases = (
+				8C453403E67C6550E5239591 /* Sources */,
+				447DC81CE230A7C4D4960257 /* Frameworks */,
+				4C5A6FAE47B1A35CA54FA004 /* Resources */,
+				C4C44C6103173953F6C21BBD /* Embed App Extensions */,
+			);
+			buildRules = ();
+			dependencies = (
+				105D8D1F55C03D109E0E64FC /* PBXTargetDependency */,
+			);
+			name = TideQuota;
+			productName = TideQuota;
+			productReference = FDFF5BA6CFDB95C516D5111B /* TideQuota.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EBA9E6FDB020A6AAA97FB00C /* TideWidget */ = {isa = PBXNativeTarget;
+			buildConfigurationList = 71259A00EFA01EF4A4030928 /* Build configuration list for PBXNativeTarget "TideWidget" */;
+			buildPhases = (
+				BBD7D3BB5714F28ACCC948C7 /* Sources */,
+				C9AAA7CE3D2F14CC46ACAED9 /* Frameworks */,
+				D27D7D4FA531067BD84AA446 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (
+			);
+			name = TideWidget;
+			productName = TideWidget;
+			productReference = C7685908CC6DF37A93C60E9C /* TideWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXVariantGroup section */
+		C1E36C75A6B6E7BC0D47881C = {isa = PBXVariantGroup; children = (85ADDE5073EAA8B26DC8CEF4, C37A612CF46CCBB9BB1B4C93, ); name = "InfoPlist.strings"; sourceTree = "<group>"; };
+		F63197A13D9AB7EF8C0EA0F6 = {isa = PBXVariantGroup; children = (8C7843C10ABAC2FB4E00BBA0, F7B860DB40E02C3BF234DAC3, ); name = "Localizable.strings"; sourceTree = "<group>"; };
+/* End PBXVariantGroup section */
+/* Begin PBXProject section */
+		4813494D137E1631BBA301D5 /* Project object */ = {isa = PBXProject;
+			attributes = {
+                BuildIndependentTargetsInParallel = YES;
+                LastSwiftUpdateCheck = 2600;
+                LastUpgradeCheck = 2600;
+                TargetAttributes = {
+                    BEC2D7B81DCB2398AFE198AC = {CreatedOnToolsVersion = 26.0; ProvisioningStyle = Automatic; };
+                    EBA9E6FDB020A6AAA97FB00C = {CreatedOnToolsVersion = 26.0; ProvisioningStyle = Automatic; };
+                };
+            };
+			buildConfigurationList = 8BA01603BF4BC8B932E8C621 /* Build configuration list for PBXProject "TideQuota" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, "zh-Hans", Base, );
+			mainGroup = 0BB0765602CC9BA993BEA866 /* Main Group */;
+			productRefGroup = 4EDC8BFAFC6BD936B849F38C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BEC2D7B81DCB2398AFE198AC /* TideQuota */,
+				EBA9E6FDB020A6AAA97FB00C /* TideWidget */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4C5A6FAE47B1A35CA54FA004 /* Resources */ = {isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				30992B5EF23F45ADDC7FCB08,
+				40726BD96D9BFF0C41C52FC9,
+				3F7F3B1AE5141C528B7EAF6D /* Tide.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D27D7D4FA531067BD84AA446 /* Resources */ = {isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1E928D9FA73E8365E8F6EBAF,
+				3EBA30C52BCF234D369E98C7,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8C453403E67C6550E5239591 /* Sources */ = {isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F648885291D2C76CA8100BEF /* Card.swift in Sources */,
+				6813EB541136789EEB5C683E /* Data.swift in Sources */,
+				AA0907E05820F213EE5DC1DC /* Orb.swift in Sources */,
+				351E7EF6204570B19ACB1E5A /* App.swift in Sources */,
+				465CA54BE6CE26FD2EB830B3 /* Gravity.swift in Sources */,
+				02418913AF300CBEEB40044B /* Hover.swift in Sources */,
+				FDA857AF74D015B66CDFE195 /* Tools.swift in Sources */,
+				2B7CB8816BCE02A418B8F6B1 /* CodexSource.swift in Sources */,
+				41988F8045316FBA81A41722 /* ClaudeSource.swift in Sources */,
+				AE8E4BB95CBDA4466AB35697 /* GravitySource.swift in Sources */,
+				F4F45E3335648F6263BF5325 /* Dashboard.swift in Sources */,
+				0022EB0E8C0CB3E299870116 /* Store.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BBD7D3BB5714F28ACCC948C7 /* Sources */ = {isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				68CF632A61A9D28EC1A12756 /* Card.swift in Sources */,
+				45D06DAEFB12C52E05F81BDB /* Data.swift in Sources */,
+				16EF205FB36238F719CD6351 /* Orb.swift in Sources */,
+				D47DD0534B67676D3227864F /* Widget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		105D8D1F55C03D109E0E64FC /* PBXTargetDependency */ = {isa = PBXTargetDependency;
+			target = EBA9E6FDB020A6AAA97FB00C /* TideWidget */;
+			targetProxy = 028046BEC4ABC34EAC673732 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		E20609128BE34B268B1C1700 /* Debug */ = {isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = "YES";
+				CURRENT_PROJECT_VERSION = "20";
+				TIDE_APP_ID = "app.tidequota.mac";
+				DEBUG_INFORMATION_FORMAT = "dwarf";
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				MACOSX_DEPLOYMENT_TARGET = "26.0";
+				MARKETING_VERSION = "2.0.0";
+				ONLY_ACTIVE_ARCH = "YES";
+				SDKROOT = "macosx";
+				SUPPORTED_PLATFORMS = "macosx";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = "5.0";
+			};
+			name = Debug;
+		};
+		06D9FAC4492C016BD6137653 /* Release */ = {isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = "YES";
+				CURRENT_PROJECT_VERSION = "20";
+				TIDE_APP_ID = "app.tidequota.mac";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEPLOYMENT_POSTPROCESSING = YES;
+				STRIP_INSTALLED_PRODUCT = YES;
+				STRIP_STYLE = "debugging";
+				STRIP_SWIFT_SYMBOLS = NO;
+				SWIFT_SERIALIZE_DEBUGGING_OPTIONS = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				MACOSX_DEPLOYMENT_TARGET = "26.0";
+				MARKETING_VERSION = "2.0.0";
+				SDKROOT = "macosx";
+				SUPPORTED_PLATFORMS = "macosx";
+				SWIFT_COMPILATION_MODE = "wholemodule";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = "5.0";
+			};
+			name = Release;
+		};
+		B712B2DEA15DA6A43FDD643E /* Debug */ = {isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = "Automatic";
+				ENABLE_APP_SANDBOX = "NO";
+				ENABLE_HARDENED_RUNTIME = "YES";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Xcode/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TIDE_APP_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		B3DC010045C9D9BB3086DC19 /* Release */ = {isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = "Automatic";
+				ENABLE_APP_SANDBOX = "NO";
+				ENABLE_HARDENED_RUNTIME = "YES";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Xcode/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TIDE_APP_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		AEB50D4F5A30A48731E58A81 /* Debug */ = {isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "Sources/Widget.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = "Automatic";
+				ENABLE_APP_SANDBOX = "YES";
+				ENABLE_HARDENED_RUNTIME = "YES";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Xcode/Widget-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TIDE_APP_ID).Widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WIDGET";
+			};
+			name = Debug;
+		};
+		54EF66F0DB2C1CA52A2A7065 /* Release */ = {isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "Sources/Widget.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = "Automatic";
+				ENABLE_APP_SANDBOX = "YES";
+				ENABLE_HARDENED_RUNTIME = "YES";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Xcode/Widget-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TIDE_APP_ID).Widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WIDGET";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8BA01603BF4BC8B932E8C621 /* Build configuration list for PBXProject "TideQuota" */ = {isa = XCConfigurationList;
+			buildConfigurations = (
+				E20609128BE34B268B1C1700 /* Debug */,
+				06D9FAC4492C016BD6137653 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3FD7124DF3949FDF7EAEBC54 /* Build configuration list for PBXNativeTarget "TideQuota" */ = {isa = XCConfigurationList;
+			buildConfigurations = (
+				B712B2DEA15DA6A43FDD643E /* Debug */,
+				B3DC010045C9D9BB3086DC19 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		71259A00EFA01EF4A4030928 /* Build configuration list for PBXNativeTarget "TideWidget" */ = {isa = XCConfigurationList;
+			buildConfigurations = (
+				AEB50D4F5A30A48731E58A81 /* Debug */,
+				54EF66F0DB2C1CA52A2A7065 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+    };
+    rootObject = 4813494D137E1631BBA301D5 /* Project object */;
+}

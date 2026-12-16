@@ -1,0 +1,183 @@
+import Foundation
+import Darwin
+
+/// A fresh, read-only Codex session per refresh. Never infer the current
+/// account from timestamps in an old conversation or inspect credentials.
+enum CodexSource {
+    private struct Account: Decodable, Equatable {
+        struct Profile: Decodable, Equatable {
+            let type: String
+            let email, workspaceName: String?
+        }
+        struct Routing: Decodable, Equatable { let chatgptAccountId: String? }
+        let account: Profile?
+        let userId: String?
+        let workspaceRouting: Routing?
+    }
+
+    private struct Usage: Decodable {
+        struct Limits: Decodable {
+            struct Window: Decodable {
+                let usedPercent: Double
+                let windowDurationMins: Int?
+                let resetsAt: Double?
+            }
+            let limitId: String?
+            let primary, secondary: Window?
+        }
+        let accountId: String?
+        let rateLimitsByLimitId: [String:Limits]?
+        let rateLimits: Limits?
+    }
+
+    static func fetch() -> Reading {
+        let bundles = ["/Applications", "~/Applications"].flatMap { dir in
+            ["Codex", "ChatGPT"].flatMap { app in
+                let base = "\(dir)/\(app).app/Contents/Resources/"
+                return ["codex", "codex-cli/CodexCLI.app/Contents/MacOS/codex",
+                        "codex-cli/bin/codex"].map { base + $0 }
+            }
+        }
+        guard let url = Tools.find("codex", extra: bundles) else {
+            return empty(L("未找到 Codex，请安装并登录 Codex。", "Install Codex and sign in."))
+        }
+        return fetch(executable: url, timeout: 10)
+    }
+
+    private static func empty(_ note: String, accountChanged: Bool? = nil) -> Reading {
+        Reading(name: "Codex", remaining: nil, observed: nil, reset: nil, period: "", note: note, accountChanged: accountChanged)
+    }
+
+    private static func reading(_ account: Account, _ usage: Usage) -> Reading {
+        let workspace = account.workspaceRouting?.chatgptAccountId
+        if let workspace, let id = usage.accountId, workspace != id {
+            return empty(L("Codex 工作区已变更，请刷新。", "Codex workspace changed. Refresh again."), accountChanged: true)
+        }
+        let keyed = usage.rateLimitsByLimitId ?? [:]
+        let limits = keyed.isEmpty ? usage.rateLimits : keyed["codex"]
+        let now = Date()
+        var result = empty(L("当前账号暂无可用的 Codex 额度。", "No Codex quota for this account."))
+        if let limits, (limits.limitId ?? "codex") == "codex" {
+            let windows = [limits.primary, limits.secondary].compactMap { value -> QuotaCommand.Bucket? in
+                guard let value, let n = value.windowDurationMins, n > 0 else { return nil }
+                let title = n % 1440 == 0 ? L("\(n / 1440) 天", "\(n / 1440)d") :
+                    (n % 60 == 0 ? L("\(n / 60) 小时", "\(n / 60)h") : L("\(n) 分钟", "\(n)m"))
+                return .init(title: title, left: 100 - value.usedPercent,
+                             reset: value.resetsAt.map { Date(timeIntervalSince1970: $0) })
+            }
+            if let valid = QuotaCommand.reading("Codex", windows, "", now: now) { result = valid }
+        }
+        let email = account.account?.email?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !email.isEmpty { result.account = Identity.mask(email) }
+        // A workspace can contain several users. Its ID alone cannot own a cache entry.
+        let user = account.userId ?? email.lowercased()
+        let team = workspace ?? usage.accountId ?? account.account?.workspaceName ?? ""
+        guard !user.isEmpty else { return empty(L("无法识别 Codex 账号，请重新登录。", "Sign in to Codex again to verify your account.")) }
+        result.owner = Identity.key("codex\u{0}" + user + "\u{0}" + team)
+        return result
+    }
+
+    static func fetch(executable: URL, timeout: TimeInterval) -> Reading {
+        let process = Process(), input = Pipe(), output = Pipe()
+        let done = DispatchSemaphore(value: 0)
+        process.executableURL = executable
+        process.arguments = ["app-server", "--listen", "stdio://"]
+        process.currentDirectoryURL = FileManager.default.temporaryDirectory
+        process.environment = Tools.environment(executable)
+        process.standardInput = input
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        process.terminationHandler = { _ in done.signal() }
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+        do { try process.run() } catch { return empty(L("无法启动 Codex，请检查安装。", "Codex failed to start. Check the installation.")) }
+        let writer = input.fileHandleForWriting
+        let pid = process.processIdentifier
+        let ownGroup = getpgid(pid) == pid
+        defer {
+            try? writer.close()
+            try? output.fileHandleForReading.close()
+            // An npm launcher may own the RPC process. Only signal a process
+            // group when this invocation is its leader, never the app's group.
+            if done.wait(timeout: .now() + 0.12) == .timedOut && process.isRunning {
+                kill(ownGroup ? -pid : pid, SIGTERM)
+                if done.wait(timeout: .now() + 0.12) == .timedOut && process.isRunning {
+                    kill(ownGroup ? -pid : pid, SIGKILL)
+                }
+            }
+        }
+
+        struct Reply<T: Decodable>: Decodable { let result: T? }
+        struct Header: Decodable { let id: Int? }
+        let decoder = JSONDecoder()
+        var pending = Data()
+        var bytes = [UInt8](repeating: 0, count: 8192)
+        var fd = pollfd(fd: output.fileHandleForReading.fileDescriptor, events: Int16(POLLIN), revents: 0)
+        func nextReply() throws -> (Int, Data) {
+            var inspected = 0
+            while true {
+                let left = deadline - ProcessInfo.processInfo.systemUptime
+                guard left > 0 else { throw Failure.timeout }
+                if let end = pending.dropFirst(inspected).firstIndex(of: 10) {
+                    let data = pending.prefix(upTo: end)
+                    guard data.count < 1_048_576 else { throw Failure.broken }
+                    pending.removeSubrange(...end)
+                    inspected = 0
+                    // Notifications (including account/updated) are not RPC results.
+                    if let id = (try? decoder.decode(Header.self, from: data))?.id { return (id, data) }
+                    continue
+                }
+                inspected = pending.count
+                guard inspected < 1_048_576 else { throw Failure.broken }
+                let events = poll(&fd, 1, Int32(ceil(left * 1000)))
+                if events == 0 { throw Failure.timeout }
+                if events < 0 && errno == EINTR { continue }
+                guard events > 0 else { throw Failure.broken }
+                let count = Darwin.read(fd.fd, &bytes, bytes.count)
+                if count < 0 && errno == EINTR { continue }
+                guard count > 0 else { throw Failure.broken }
+                pending.append(contentsOf: bytes.prefix(count))
+            }
+        }
+        func send(_ request: String) throws {
+            try writer.write(contentsOf: Data((request + "\n").utf8))
+        }
+        do {
+            guard fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1) == 0 else { throw Failure.broken }
+            try send(#"{"id":0,"method":"initialize","params":{"clientInfo":{"name":"tide_quota","title":"TideQuota","version":"2.0"}}}"#)
+            let (id, initialized) = try nextReply()
+            guard id == 0, try decoder.decode(Reply<Header>.self, from: initialized).result != nil else { throw Failure.broken }
+            try send(#"{"method":"initialized","params":{}}"#)
+            // Run the two potentially network-bound RPCs concurrently.
+            try send(#"{"id":1,"method":"account/read","params":{"refreshToken":false}}"#)
+            try send(#"{"id":2,"method":"account/rateLimits/read"}"#)
+            var identity: Account?
+            var limits: Usage?
+            while identity == nil || limits == nil {
+                let (id, data) = try nextReply()
+                if id == 1 {
+                    guard let current = try decoder.decode(Reply<Account>.self, from: data).result else {
+                        throw Failure.broken
+                    }
+                    guard let profile = current.account else { return empty(L("请先登录 Codex。", "Sign in to Codex.")) }
+                    guard profile.type == "chatgpt" else { return empty(L("请用 ChatGPT 账号登录 Codex。", "Sign in to Codex with ChatGPT.")) }
+                    identity = current
+                } else if id == 2 {
+                    limits = try decoder.decode(Reply<Usage>.self, from: data).result
+                    if limits == nil { return empty(L("未能查询 Codex 额度，请检查登录和网络。", "Check your Codex sign-in and connection.")) }
+                }
+            }
+            try send(#"{"id":3,"method":"account/read","params":{"refreshToken":false}}"#)
+            let (last, confirmation) = try nextReply()
+            guard last == 3, let identity, let limits,
+                  try decoder.decode(Reply<Account>.self, from: confirmation).result == identity
+            else { return empty(L("Codex 账号已变更，请刷新。", "Codex account changed. Refresh again."), accountChanged: true) }
+            return reading(identity, limits)
+        } catch Failure.timeout {
+            return empty(L("Codex 查询超时，请稍后刷新。", "Codex timed out. Refresh later."))
+        } catch {
+            return empty(L("未能读取 Codex，请检查登录或更新客户端。", "Check your sign-in or update Codex."))
+        }
+    }
+
+    private enum Failure: Error { case timeout, broken }
+}

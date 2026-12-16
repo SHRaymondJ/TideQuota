@@ -1,0 +1,51 @@
+import Foundation
+
+func integration() {
+    let start = Date()
+    let key = ClaudeSource.currentKey()
+    let checked = Date()
+    let value = ClaudeSource.fetch()
+    print("key", key != nil, Int(checked.timeIntervalSince(start) * 1000), "ms")
+    print("fetch", Int(Date().timeIntervalSince(checked) * 1000), "ms", "matching", value.owner != nil && value.owner == key, "masked", value.account?.contains("•••") == true, "quota", value.percent != nil, "reset", value.reset != nil)
+}
+
+func unit() throws {
+    let root = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+    let fake = root.appendingPathComponent("fake-cli")
+    func mark(_ filename:String)->Bool { FileManager.default.fileExists(atPath: root.appendingPathComponent(filename).path) }
+    let screen = "Current session 15% used Resets 3:45am (America/New_York) Current week (all models) 99% used Resets Dec 19 at 5am (America/New_York)"
+    let now = ISO8601DateFormatter().date(from: "2026-12-16T06:00:00Z")!
+    let valid = ClaudeSource.parse(screen, now: now)
+    precondition(valid?.percent == 1 && valid?.reset != nil)
+    for rejected in [screen.replacingOccurrences(of: "15%", with: "101%"), screen.replacingOccurrences(of: "15% used", with: ""), screen.replacingOccurrences(of: "Current session", with: "Current week (Sonnet only)") ] {
+        precondition(ClaudeSource.parse(rejected, now: now) == nil)
+    }
+    precondition(ClaudeSource.fetch(using: nil).percent == nil)
+    for mode in ["normal", "blocked", "loggedout", "apikey", "partial", "changed", "stalled"] {
+        try mode.write(to: root.appendingPathComponent("mode"), atomically: true, encoding: .utf8)
+        let start=Date()
+        let r = ClaudeSource.fetch(using: fake)
+        let elapsed = Date().timeIntervalSince(start)
+        print(mode, Int(elapsed * 1000), "ms", r.percent != nil, r.account != nil)
+        if mode == "normal" {
+            precondition(r.percent == 25 && r.owner != nil && r.account?.contains("•••") == true)
+            precondition(!String(decoding:try! JSONEncoder().encode(r), as: UTF8.self).contains("example.invalid"))
+        } else {
+            precondition(r.percent == nil && !mark("unsafe"))
+        }
+        if mode == "changed" { precondition(r.owner == nil && mark("switched")) }
+        if mode == "stalled" { precondition(elapsed < 9) }
+    }
+    print("passed")
+}
+
+@main
+enum ClaudeChecks {
+    static func main() throws {
+        if CommandLine.arguments.contains("--live") {
+            integration()
+        } else {
+            try unit()
+        }
+    }
+}

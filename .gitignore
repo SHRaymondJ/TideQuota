@@ -1,0 +1,48 @@
+# macOS and local IDE state
+.DS_Store
+._*
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad
+*.xcscmblueprint
+*.xccheckout
+
+# Builds, test workspaces and local screenshots
+/.checks/
+/.build/
+/build/
+/DerivedData/
+/dist/
+/release/
+/Tests/.tmp/
+TideQuota-tests.*/
+*.app/
+*.appex/
+*.dSYM/
+*.xcarchive/
+*.xcresult/
+*.dmg
+*.pkg
+*.zip
+*.log
+__pycache__/
+*.pyc
+
+# Signing materials and private local data
+*.p12
+*.p8
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+*.keychain-db
+.env
+.env.*
+!.env.example
+auth.json
+summary.json
+plan-usage-history.json
+*.jsonl
+
+# Local source artwork. The app bundles Assets/Tide.icns.
+/Assets/Icon.png
