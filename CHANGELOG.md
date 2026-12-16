@@ -2,6 +2,13 @@
 
 [English overview](README.md) · [中文首页](README.zh-CN.md)
 
+## v2.1.1
+
+[Release notes · 版本说明](Docs/v2.1.1.md)
+
+- Active DMG downloads now have up to 10 minutes instead of 2. The 25-second inactivity timeout is unchanged. If 2.1.0 times out while getting this update, install the DMG manually.
+- 更新包下载时限从 2 分钟延长到 10 分钟，连续 25 秒收不到数据仍会超时。若 2.1.0 下载本次更新超时，请手动安装 DMG。
+
 ## v2.1.0
 
 [Release notes · 版本说明](Docs/v2.1.0.md)

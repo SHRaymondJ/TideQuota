@@ -30,6 +30,18 @@ enum Test {
         }
     }
 
+    static func transferTimeouts() {
+        let dmg = URL(string:prefix + image)!
+        let signature = dmg.appendingPathExtension("sig")
+        for url in [TideRelease.endpoint, signature, dmg] {
+            let config = TideRelease.configuration(for:url)
+            check(config.timeoutIntervalForRequest == 25)
+            check(config.timeoutIntervalForResource == (url == dmg ? 600 : 120))
+            check(config.httpCookieStorage == nil && !config.httpShouldSetCookies)
+            check(config.urlCredentialStorage == nil)
+        }
+    }
+
     static func metadata() throws {
         check(try release().newer(than: "2.9.99"))
         check(try release("v3.0.0").newer(than: "2.99.99"))
@@ -142,6 +154,7 @@ enum Test {
     }
 
     static func main() throws {
+        transferTimeouts()
         try metadata()
         try signatures()
         try exchange()

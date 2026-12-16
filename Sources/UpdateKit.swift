@@ -57,15 +57,21 @@ struct TideRelease: Codable, Equatable, Sendable {
         }
     }
 
-    static func get(_ url: URL, limit: Int) async throws -> Data {
+    static func configuration(for url: URL) -> URLSessionConfiguration {
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false
         config.httpCookieStorage = nil
         config.urlCredentialStorage = nil
         config.timeoutIntervalForRequest = 25
-        config.timeoutIntervalForResource = 120
+        // Allow the same transfer window as install.sh for an active DMG transfer.
+        // A stalled connection still times out after 25 seconds.
+        config.timeoutIntervalForResource = url.pathExtension == "dmg" ? 600 : 120
         config.httpAdditionalHeaders = ["User-Agent":"TideQuota-Update"]
-        let session = URLSession(configuration:config)
+        return config
+    }
+
+    static func get(_ url: URL, limit: Int) async throws -> Data {
+        let session = URLSession(configuration:configuration(for:url))
         defer { session.invalidateAndCancel() }
         let (stream,response) = try await session.bytes(from:url)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200,
