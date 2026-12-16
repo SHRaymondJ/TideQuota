@@ -5,7 +5,7 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 umask 077
 
 version=2.1.0
-digest=758ea3f1989ac1f218fb8ecd4bdd03d54abc4c89caac9bc3482a769b76ee39b3
+digest=ce2d4b82a46ffd9e679516a168a3fcc1c10bbd65dc46748f90b7b40aa0f5fbfe
 url="https://github.com/SHRaymondJ/TideQuota/releases/download/v$version/TideQuota-$version-macOS.dmg"
 mode=install
 dest= image= target= work= stage= mountpoint=
@@ -86,11 +86,11 @@ check_bundle() {
 }
 check_app() {
     check_bundle "$1" app.tidequota.mac \
-        35af335d56a2338d6140f4e8be4923efda12ed807d5d081143d1683c2f6db668 \
-        7231813988146b4dfbcc2b815bbb38eed93c3984ecbb319282ae8da2f00e4a3a "$version" &&
+        69b594a159c436bd5d318051836de5926ea69aaebc231b3ecc99c2325a64b97c \
+        37bda8199ad5eb21754a0fd1516048b7cdaab8bbdc9a152b20ebda8a6a2da725 "$version" &&
     check_bundle "$1/Contents/PlugIns/TideWidget.appex" app.tidequota.mac.Widget \
-        8f09ac2f23f27731e9f0aba8b6998d0d9b7b842acffe79427c4a570deab4f057 \
-        c08f5fe29d2825babd307421ba917c31253cad07d05bcfa42b97a038575cfa65 "$version"
+        8ac7a360bf44f573b20871ac3a734e251b0aefa4b3a81edbcf05ac06a33eaca1 \
+        be0be9a7428c2249b1a2dc9978d2a9c6e27819a23fcee452a4d769d97f2d1bc4 "$version"
 }
 check_201() {
     check_bundle "$1" app.tidequota.mac \

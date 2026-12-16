@@ -1,0 +1,46 @@
+name: Verify and attach the public update signature
+on:
+  push:
+    branches: [main]
+    paths: ['Docs/Signatures/*.dmg.sig']
+
+permissions:
+  contents: read
+
+jobs:
+  attach:
+    if: github.repository == 'SHRaymondJ/TideQuota' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Authenticate the published disk image before attaching its detached signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version=//p' install.sh)
+          digest=$(sed -n 's/^digest=//p' install.sh)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$digest" =~ ^[a-f0-9]{64}$ ]]
+          image="TideQuota-$version-macOS.dmg"
+          sig="Docs/Signatures/$image.sig"
+          [[ -f "$sig" && ! -L "$sig" && $(wc -c < "$sig") -eq 64 ]]
+          tmp=$(mktemp -d)
+          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern "$image" --dir "$tmp"
+          echo "$digest  $tmp/$image" | sha256sum -c -
+          # Use the public key shipped in this release, never a private signing key.
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/Sources/UpdateKit.swift?ref=v$version" > "$tmp/source"
+          key=$(sed -n 's/.*static let publicKey = "\([^"]*\)".*/\1/p' "$tmp/source")
+          [[ "$key" =~ ^[a-zA-Z0-9+/]{43}=$ ]]
+          { printf 'MCowBQYDK2VwAyEA' | base64 -d; printf '%s' "$key" | base64 -d; } > "$tmp/public.der"
+          openssl pkeyutl -verify -pubin -keyform DER -inkey "$tmp/public.der" \
+            -rawin -in "$tmp/$image" -sigfile "$sig"
+          gh release upload "v$version" "$sig" --repo "$GITHUB_REPOSITORY"
+          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern "$image.sig" --dir "$tmp"
+          cmp "$sig" "$tmp/$image.sig"

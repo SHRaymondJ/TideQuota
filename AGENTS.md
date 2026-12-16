@@ -20,7 +20,7 @@ Use the logged-in user's account on **macOS 26+** (Apple silicon or Intel). No a
 (
   set -eu
   action=install
-  expected=ce55faba934c5f666d13263242a424fb4e6d47e35dfd3bc4c9c1cc45c7fd77aa
+  expected=54e9e351b1475dc2ec25ecff08a4c3fe479d7f7098406c7eb9c3ac4a61f4f2b8
   work=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/TideQuota-agent.XXXXXXXX")
   trap '/bin/rm -f "$work/install.sh" && /bin/rmdir "$work"' EXIT
   /usr/bin/curl -q --fail --silent --show-error --location --retry 2 \
