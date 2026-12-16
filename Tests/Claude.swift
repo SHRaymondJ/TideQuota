@@ -20,6 +20,16 @@ func unit() throws {
     for rejected in [screen.replacingOccurrences(of: "15%", with: "101%"), screen.replacingOccurrences(of: "15% used", with: ""), screen.replacingOccurrences(of: "Current session", with: "Current week (Sonnet only)") ] {
         precondition(ClaudeSource.parse(rejected, now: now) == nil)
     }
+    let idle = "Current session 0% used Current week (all models) 19% used Resets Dec 19 at 5am (America/New_York) Current week (Sonnet only) 98% used Resets Dec 19 at 5am (America/New_York)"
+    let resting = ClaudeSource.parse(idle, now: now)
+    precondition(resting?.percent == 81 && resting?.windows?.map(\.remaining) == [100, 81])
+    precondition(resting?.windows?.first?.reset == nil && resting?.windows?.last?.reset != nil)
+    for bad in ["", "10% used", "100% used", "0% used Resets", "60% used 0% used"] {
+        precondition(ClaudeSource.parse(idle.replacingOccurrences(of: " 0% used", with: " " + bad), now: now) == nil)
+    }
+    precondition(ClaudeSource.parse(idle.replacingOccurrences(of: " (all models)", with: " (Opus only)"), now: now) == nil)
+    let ambiguous = idle.replacingOccurrences(of: "19% used Resets", with: "19% used Sonnet only 92% used Resets")
+    precondition(ClaudeSource.parse(ambiguous, now: now) == nil)
     precondition(ClaudeSource.fetch(using: nil).percent == nil)
     for mode in ["normal", "slow", "blocked", "loggedout", "apikey", "partial", "changed", "stalled"] {
         try mode.write(to: root.appendingPathComponent("mode"), atomically: true, encoding: .utf8)

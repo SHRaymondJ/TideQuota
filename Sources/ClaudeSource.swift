@@ -96,7 +96,7 @@ enum ClaudeSource {
 
     private static let escape = try! NSRegularExpression(pattern: #"\x1b(?:\[[0-9;?:<>]*[ -/]*[@-~]|\][^\x07]*\x07)"#)
     private static let window = try! NSRegularExpression(
-        pattern: #"(\d{1,3})%\s*used\s+Resets\s+((?:[A-Za-z]{3}\s+\d{1,2}\s+at\s+)?\d{1,2}(?::\d\d)?[ap]m)\s*\(([A-Za-z_/+0-9-]+)\)"#,
+        pattern: #"(?<![\d.])(\d{1,3})%\s*used\s+Resets\s+((?:[A-Za-z]{3}\s+\d{1,2}\s+at\s+)?\d{1,2}(?::\d\d)?[ap]m)\s*\(([A-Za-z_/+0-9-]+)\)"#,
         options: .caseInsensitive)
 
     static func parse(_ screen: String, now: Date) -> Reading? {
@@ -105,7 +105,17 @@ enum ClaudeSource {
         for (label, name) in labels {
             guard let section = screen.range(of: label, options: .caseInsensitive) else { return nil }
             let rest = screen[section.upperBound...].prefix(360)
-            let line = String(rest.prefix(upTo: rest.range(of: "Current ", options: .caseInsensitive)?.lowerBound ?? rest.endIndex))
+            let next = rest.range(of: "Current ", options: .caseInsensitive)?.lowerBound
+            let line = String(rest.prefix(upTo: next ?? rest.endIndex))
+            // An idle session can have no running reset clock. Only accept the
+            // complete 0% row when the next section proves the row has ended.
+            guard line.filter({ $0 == "%" }).count == 1 else { return nil }
+            if name == "5h", let next,
+               rest[next...].lowercased().hasPrefix("current week (all models)"),
+               line.range(of: #"(?:^|\s)0%\s+used\s*$"#, options: [.regularExpression, .caseInsensitive]) != nil {
+                buckets.append(.init(title: L("5 小时", "5h"), left: 100, reset: nil))
+                continue
+            }
             guard let m = window.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
                   let usedRange = Range(m.range(at: 1), in: line),
                   let used = Int(line[usedRange]), used <= 100,
