@@ -41,7 +41,7 @@ verify_app() {
 check_paths() {
     local f
     while IFS= read -r -d '' f; do
-        if grep -aFq -e '/Users/' -e '/private/var/folders/' -e '/.codex/conversation-artifacts/' "$f"; then
+        if grep -aFq -e '/Users/' -e '/private/var/folders/' -e '/private/tmp/' "$f"; then
             fail "Local paths in $(basename "$f"). Use a stripped Release build and recheck its signature."
         else
             [[ $? == 1 ]] || fail "Could not inspect $(basename "$f")."

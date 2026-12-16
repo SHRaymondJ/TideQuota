@@ -23,7 +23,7 @@ enum GravitySource {
 
     private static func run(_ tool: URL, _ args: [String]) -> Data? {
         QuotaCommand.invoke(tool, args, folder: FileManager.default.homeDirectoryForCurrentUser,
-                            timeout: args == statusArgs ? 8 : 20)
+                            timeout: args == statusArgs ? 12 : 32)
     }
 
     static func currentKey() -> String? {

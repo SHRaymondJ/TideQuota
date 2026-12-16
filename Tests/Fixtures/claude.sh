@@ -33,5 +33,6 @@ test "$(dd bs=1 count=6 2>/dev/null)" = /usage
 printf '\033[31m❯\033[0m / usage'
 read -r
 test -z "$REPLY"
+if test "$mode" = slow; then sleep 8; fi
 if test "$mode" = changed; then touch "$state/switched";fi
 printf 'Current session 75%% used Resets 2am (America/New_York) Current week (all models) 19%% used Resets Dec 19 at 4am (America/New_York)'

@@ -18,7 +18,7 @@ enum ClaudeSource {
     // Only retain a redacted label and an opaque account + organization key.
     private static func account(_ cli: URL, in directory: URL) -> Account? {
         guard let json = QuotaCommand.invoke(cli, ["--safe-mode", "auth", "status", "--json"],
-                                            folder: directory, timeout: 2),
+                                            folder: directory, timeout: 5),
               let status = try? JSONDecoder().decode(Status.self, from: json),
               status.loggedIn, status.authMethod == "claude.ai",
               let email = status.email?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -149,7 +149,7 @@ enum ClaudeSource {
 
         var input = Data(), buffer = [UInt8](repeating: 0, count: 16_384)
         var poller = pollfd(fd: master, events: Int16(POLLIN), revents: 0)
-        let end = ProcessInfo.processInfo.systemUptime + 7
+        var end = ProcessInfo.processInfo.systemUptime + 7
         enum Stage { case prompt, echo, report }
         var stage = Stage.prompt
         while ProcessInfo.processInfo.systemUptime < end && input.count < 262_144 {
@@ -178,6 +178,8 @@ enum ClaudeSource {
             case .echo:
                 if text.range(of: #"❯\s*/\s*u\s*s\s*a\s*g\s*e\b"#, options: .regularExpression) != nil {
                     guard Darwin.write(master, "\r", 1) == 1 else { return .unavailable }
+                    // Allow a slow network response only once /usage was acknowledged.
+                    end = ProcessInfo.processInfo.systemUptime + 18
                     stage = .report
                     input.removeAll(keepingCapacity: true)
                 }

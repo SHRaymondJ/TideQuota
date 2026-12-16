@@ -41,7 +41,7 @@ enum CodexSource {
         guard let url = Tools.find("codex", extra: bundles) else {
             return empty(L("未找到 Codex，请安装并登录 Codex。", "Install Codex and sign in."))
         }
-        return fetch(executable: url, timeout: 10)
+        return fetch(executable: url, timeout: 22)
     }
 
     private static func empty(_ note: String, accountChanged: Bool? = nil) -> Reading {

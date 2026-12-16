@@ -21,13 +21,13 @@ func unit() throws {
         precondition(ClaudeSource.parse(rejected, now: now) == nil)
     }
     precondition(ClaudeSource.fetch(using: nil).percent == nil)
-    for mode in ["normal", "blocked", "loggedout", "apikey", "partial", "changed", "stalled"] {
+    for mode in ["normal", "slow", "blocked", "loggedout", "apikey", "partial", "changed", "stalled"] {
         try mode.write(to: root.appendingPathComponent("mode"), atomically: true, encoding: .utf8)
         let start=Date()
         let r = ClaudeSource.fetch(using: fake)
         let elapsed = Date().timeIntervalSince(start)
         print(mode, Int(elapsed * 1000), "ms", r.percent != nil, r.account != nil)
-        if mode == "normal" {
+        if mode == "normal" || mode == "slow" {
             precondition(r.percent == 25 && r.owner != nil && r.account?.contains("•••") == true)
             precondition(!String(decoding:try! JSONEncoder().encode(r), as: UTF8.self).contains("example.invalid"))
         } else {
