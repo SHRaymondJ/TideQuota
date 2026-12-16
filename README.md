@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-CN.md) · [Bilingual guide (PDF)](Docs/TideQuota-Guide.pdf) · [What’s new](CHANGELOG.md)
 
-[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.0/TideQuota-2.1.0-macOS.dmg) · [Blocked on first launch?](#if-macos-blocks-the-first-launch) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
+[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.1/TideQuota-2.1.1-macOS.dmg) · [Blocked on first launch?](#if-macos-blocks-the-first-launch) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
 
 **Install with an AI agent** · [Agent instructions](AGENTS.md) · [Review the installer](install.sh)
 
@@ -32,10 +32,10 @@ Each orb shows the **lowest remaining percentage** across the provider’s repor
 
 Requires **macOS 26 or later**. The Universal build includes Apple silicon and Intel. Hardware testing has been on Apple silicon only.
 
-1. Get the DMG and its [checksum file](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.0/TideQuota-2.1.0-macOS.dmg.sha256) from the [2.1.0 release](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.0). Keep them together. In Terminal, run this command in that folder. Continue only if the image name is followed by `OK`. The official agent installer checks the image automatically.
+1. Get the DMG and its [checksum file](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.1/TideQuota-2.1.1-macOS.dmg.sha256) from the [2.1.1 release](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.1). Keep them together. In Terminal, run this command in that folder. Continue only if the image name is followed by `OK`. The official agent installer checks the image automatically.
 
    ```sh
-   shasum -a 256 -c TideQuota-2.1.0-macOS.dmg.sha256
+   shasum -a 256 -c TideQuota-2.1.1-macOS.dmg.sha256
    ```
 
 2. Open the DMG, drag **TideQuota** to **Applications**, then open the installed copy. If an agent installed it, use the path it reported, usually `~/Applications/TideQuota.app`. For warnings, see [If macOS blocks the first launch](#if-macos-blocks-the-first-launch).
@@ -103,6 +103,8 @@ Click the chart in the details window to see the lowest remaining balance at eac
 System notifications start off. Enable them individually in **Settings → Alerts & updates** and allow notifications in macOS. A low quota alert fires when the balance crosses down to **5%, 10% or 20%**, as selected. Recovery means the balance went from zero to positive. The first reading establishes a baseline. Cached and incomplete samples do not trigger quota alerts.
 
 ## Updating TideQuota
+
+**Did 2.1.0 time out?** Its two-minute limit still applies to this upgrade. [Verify the DMG](#install), quit the app, replace the official copy in the same folder and reopen it. From [2.1.1](Docs/v2.1.1.md) onward, an active update download has up to 10 minutes. A stalled request still times out after 25 seconds.
 
 **Coming from 2.0.x?** Quit the app, [verify the new DMG](#install), replace your existing copy in the same folder and open it once. This is a one-time manual upgrade. Keep the medium widget in place. The agent installer leaves existing copies alone.
 

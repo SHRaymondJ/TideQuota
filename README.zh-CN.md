@@ -4,7 +4,7 @@
 
 [English](README.md) · [中英双语使用手册（PDF）](Docs/TideQuota-Guide.pdf) · [更新记录](CHANGELOG.md)
 
-[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.0/TideQuota-2.1.0-macOS.dmg) · [首次打开被拦截](#首次打开被拦截) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
+[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.1/TideQuota-2.1.1-macOS.dmg) · [首次打开被拦截](#首次打开被拦截) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
 
 **让 AI 助手帮你安装** · [给 Agent 的安装说明](AGENTS.md) · [查看安装脚本](install.sh)
 
@@ -32,10 +32,10 @@
 
 需要 **macOS 26 或更高版本**。通用安装包包含 Apple 芯片和 Intel 两种架构，目前只在 Apple 芯片 Mac 上做过实机测试。
 
-1. 从 [2.1.0 发布页](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.0) 下载 DMG 和同名的 [校验文件](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.0/TideQuota-2.1.0-macOS.dmg.sha256)。把两个文件放在同一文件夹，在该目录打开终端，运行下面的命令。看到文件名后显示 `OK` 再继续。使用官方 Agent 安装脚本时，这一步会自动完成。
+1. 从 [2.1.1 发布页](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.1) 下载 DMG 和同名的 [校验文件](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.1/TideQuota-2.1.1-macOS.dmg.sha256)。把两个文件放在同一文件夹，在该目录打开终端，运行下面的命令。看到文件名后显示 `OK` 再继续。使用官方 Agent 安装脚本时，这一步会自动完成。
 
    ```sh
-   shasum -a 256 -c TideQuota-2.1.0-macOS.dmg.sha256
+   shasum -a 256 -c TideQuota-2.1.1-macOS.dmg.sha256
    ```
 
 2. 打开 DMG，把**潮汐额度**拖入“应用程序”，再从那里打开。若由 Agent 安装，请打开它报告的位置，通常是 `~/Applications/TideQuota.app`。遇到警告时，先看[首次打开被拦截](#首次打开被拦截)。
@@ -103,6 +103,8 @@
 系统通知默认关闭。可在**偏好设置 → 通知与更新**里分别开启，再由本人允许 macOS 发送通知。低额度提醒可选 **5%、10% 或 20%**，余量降到所选阈值及以下时提醒。恢复提醒指额度从零变为可用，无需等到回满。首次读取只记录起点，缓存和缺少周期的读数不会触发额度提醒。
 
 ## 升级潮汐额度
+
+**2.1.0 下载更新超时？** 这次升级仍受旧版两分钟限制。请[校验安装包](#安装到通知中心)，退出旧版，在原位置替换官方应用后重新打开。从 [2.1.1](Docs/v2.1.1.md) 起，安装包下载时限延长到 10 分钟，连续 25 秒收不到数据仍会超时。
 
 **正在用 2.0.x？** 请先退出应用，按[安装步骤](#安装到通知中心)核对新版 DMG，在原位置替换旧应用，再打开一次。只需手动升级这一次，已有的中号组件可以保留。Agent 安装脚本会保留已安装的应用。
 
