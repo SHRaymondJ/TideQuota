@@ -17,6 +17,12 @@ bash build.sh
 
 如需额外诊断，手动运行 `bash Tests/run.sh --live`。该选项会在离线测试后尝试调用已安装的真实客户端，沿用其登录状态，可能联网。它只显示状态和耗时，不能替代实际切号测试，也无需在贡献前运行。CI 禁止使用此选项。
 
+### 安装器与发版
+
+运行 `bash Tests/install.sh` 做离线检查。把从 GitHub Release 下载的正式 DMG 路径作为参数传入，还可在临时目录测试校验、首次安装、重复安装和已损坏的小组件。重新打包的镜像可能有不同的摘要。
+
+正式镜像发布后，更新 `install.sh` 中的版本号、镜像 SHA-256 和应用及小组件各自两种架构的代码哈希。同步更新两份 README 的下载链接和 `AGENTS.md` 中的版本链接及脚本摘要。用新镜像重跑测试，确认从仓库链接安装的流程也能通过。
+
 ### 提交变更
 
 - 每次围绕一个问题修改。涉及额度解析或账号切换时，补一个能复现问题的离线用例，并确认退出或切换后不会显示上一账号的读数。
@@ -34,6 +40,12 @@ Use an Apple silicon Mac with macOS 26 or later and a full Xcode installation co
 The offline suite uses synthetic clients for all three providers and requires no sign-in. The build compiles the app and its widget, then verifies the local ad hoc signature. The result is `build/Derived/Build/Products/Release/TideQuota.app`. Distribution signing and notarization are separate steps.
 
 For optional local diagnostics, run `bash Tests/run.sh --live`. After the offline checks it invokes available clients with their existing sign-ins and may contact their services. It reports status and timing only. This cannot verify a real account switch. CI rejects this option.
+
+### Installer and release updates
+
+Run `bash Tests/install.sh` for offline checks. To exercise verification, installation, repeat runs and a damaged widget in a temporary directory, pass the path of the exact DMG from GitHub Releases. Rebuilt images may have a different digest.
+
+After publishing a release, update the version, DMG SHA-256 and four code hashes in `install.sh`. Use `codesign -d --arch arm64 --verbose=4 "$bundle"` and repeat with `x86_64` for the app and widget. Take the `CandidateCDHashFull sha256` values. Update both README download links and the release link in `AGENTS.md`. Set its `expected` value from `shasum -a 256 install.sh`. Run the release image tests and verify the URL-only instructions again.
 
 ### Sending changes
 

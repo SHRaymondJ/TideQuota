@@ -1,0 +1,172 @@
+#!/bin/bash
+# Install a pinned GitHub release on macOS using only system tools.
+set -uo pipefail
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+umask 077
+
+version=2.0.0
+digest=a61f1340317170a589b05008b246e80672450723b450bce74ba31c3df0eddb2f
+url="https://github.com/SHRaymondJ/TideQuota/releases/download/v$version/TideQuota-$version-macOS.dmg"
+mode=install
+dest= image= target= work= stage= mountpoint=
+json=0 launch=0
+for arg in "$@"; do [[ "$arg" != --json ]] || json=1; done
+
+# Keep stdout machine-readable. Paths are the only user input in a response.
+finish() {
+    local code=$1 status=$2 message=$3 path
+    if (( json )); then
+        path=${target//\\/\\\\}
+        path=${path//\"/\\\"}
+        printf '{"status":"%s","version":"%s","path":"%s","message":"%s"}\n' "$status" "$version" "$path" "$message"
+    else
+        printf '%s: %s\n' "$status" "$message"
+        [[ -z "$target" ]] || printf '%s\n' "$target"
+    fi
+    exit "$code"
+}
+invalid() { finish 2 invalid_arguments "Invalid arguments. Run bash install.sh --help."; }
+conflict() { finish 4 conflict "$1"; }
+bad_image() { finish 6 verification_failed "$1"; }
+failed() { finish 7 install_failed "$1"; }
+
+while (( $# )); do
+    case "$1" in
+        --check|--verify-only) [[ $mode == install ]] || invalid; mode=$1 ;;
+        --dest|--dmg)
+            [[ -n "${2:-}" && "$2" != -* && "$2" != *[[:cntrl:]]* ]] || invalid
+            if [[ $1 == --dest ]]; then
+                [[ -z "$dest" ]] || invalid
+                dest=$2
+            else
+                [[ -z "$image" ]] || invalid
+                image=$2
+            fi
+            shift ;;
+        --json) ;;
+        --launch) launch=1 ;;
+        -h|--help)
+            cat <<'HELP'
+Usage: bash install.sh [--check | --verify-only] [--dmg FILE] [--dest DIR] [--launch] [--json]
+Default: verify the pinned release, then install into ~/Applications. Never overwrite.
+  --check        Read-only, offline. Inspect ~/Applications and /Applications.
+  --verify-only  Verify the disk image and both bundles without installing.
+  --dmg FILE     Use a local copy of the pinned release instead of downloading.
+  --dest DIR     Use only this application directory for checking or installing.
+  --launch       Request launch after verifying the installation (install mode only).
+  --json         Emit one JSON object with status, version, path and message.
+Exit: 0 success, 2 arguments, 3 platform, 4 conflict, 5 download, 6 verification,
+      7 installation, 8 launch. The ad hoc build is not notarized by Apple.
+HELP
+            exit 0 ;;
+        *) invalid ;;
+    esac
+    shift
+done
+[[ $mode == install || $launch == 0 ]] || invalid
+[[ $mode != --check || -z "$image" ]] || invalid
+if [[ $(uname -s) != Darwin ]] || ! os=$(sw_vers -productVersion) || (( ${os%%.*} < 26 )); then
+    finish 3 unsupported "TideQuota requires macOS 26 or later."
+fi
+case "$(uname -m)" in arm64|x86_64) ;; *) finish 3 unsupported "Expected Apple silicon or Intel." ;; esac
+
+# Ad hoc signatures alone do not prove origin. Pin the release's full code
+# directory hashes for both architectures, including the widget, for offline checks.
+check_bundle() {
+    local bundle=$1 id=$2 info="$1/Contents/Info.plist" arch expected
+    [[ -d "$bundle" && ! -L "$bundle" && -f "$info" && ! -L "$info" ]] || return 1
+    [[ $(plutil -extract CFBundleIdentifier raw "$info") == "$id" ]] || return 1
+    [[ $(plutil -extract CFBundleShortVersionString raw "$info") == "$version" ]] || return 1
+    codesign --verify --strict --all-architectures --deep "$bundle" || return 1
+    for arch in arm64 x86_64; do
+        if [[ $arch == arm64 ]]; then expected=$3; else expected=$4; fi
+        codesign -d --arch "$arch" --verbose=4 "$bundle" 2>&1 |
+            grep -Fx "CandidateCDHashFull sha256=$expected" >/dev/null || return 1
+    done
+}
+check_app() {
+    check_bundle "$1" app.tidequota.mac \
+        6a77835a0a6ebf46039e04ec52c6e5973656aa640051cfbcef07013d6345f55f \
+        81f9afc887528e56406f1101c86a4f20f59ede2c9046d67556c564eff23aa5be &&
+    check_bundle "$1/Contents/PlugIns/TideWidget.appex" app.tidequota.mac.Widget \
+        c5bd405a0c70b83c1887980b13273d4bddb328f557f06d2feb8f9664e346cc5a \
+        f61ecdac69c55fb75e9820b8eea97371515e91a5d0e592973359f184a203d1b4
+}
+installed() {
+    if (( launch )); then
+        open "$target" || finish 8 launch_failed "Installed. Open the app in Finder and review any macOS prompt."
+        finish 0 "$1" "Launch requested. Check for a macOS prompt before adding the widget."
+    fi
+    finish 0 "$1" "Open once, then add TideQuota from Notification Center > Edit Widgets."
+}
+present() { [[ -e "$1" || -L "$1" ]]; }
+if [[ $mode != --verify-only ]]; then
+    if [[ -n $dest ]]; then
+        [[ $dest == /* ]] || dest="$PWD/$dest"
+        while [[ $dest == */ && $dest != / ]]; do dest=${dest%/}; done
+    else
+        dest="$HOME/Applications"
+        if present /Applications/TideQuota.app; then
+            ! present "$dest/TideQuota.app" || conflict "Multiple copies detected. Review both Applications folders."
+            dest=/Applications
+        fi
+    fi
+    [[ $dest != *[[:cntrl:]]* ]] || invalid
+    target="$dest/TideQuota.app"
+    [[ ! -L "$dest" ]] || conflict "The application directory is a symbolic link."
+    if present "$dest" && [[ ! -d "$dest" || ! -x "$dest" ]]; then
+        conflict "The application directory is inaccessible or is a file."
+    fi
+    if present "$target"; then
+        check_app "$target" 2>/dev/null || conflict "Existing app differs from the pinned release. Nothing was replaced or launched."
+        installed already_installed
+    fi
+    [[ $mode != --check ]] || finish 0 ready "Compatible Mac. TideQuota is not installed here."
+fi
+
+cleanup() {
+    [[ -z $stage ]] || rm -rf -- "$stage"
+    if [[ -n $mountpoint ]] && ! hdiutil detach -quiet "$mountpoint"; then
+        printf 'Unmount the read-only image at %s before removing temporary files.\n' "$mountpoint" >&2
+        return
+    fi
+    [[ -z $work ]] || rm -rf -- "$work"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+work=$(mktemp -d "${TMPDIR:-/tmp}/TideQuota.XXXXXXXX") || failed "Could not create a temporary directory."
+dmg="$work/release.dmg"
+if [[ -n $image ]]; then
+    [[ -f "$image" ]] && ditto --qtn "$image" "$dmg" || bad_image "Cannot read the supplied image."
+else
+    curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+        --connect-timeout 25 --max-time 600 --retry 2 -o "$dmg" "$url" ||
+        finish 5 download_failed "Download failed. Retry or use --dmg with the official release."
+fi
+actual=$(shasum -a 256 < "$dmg") && [[ ${actual%% *} == "$digest" ]] || bad_image "SHA-256 mismatch."
+# CLI downloads can lack Finder's quarantine marker. Only mark our temporary copy.
+if ! xattr -p com.apple.quarantine "$dmg" >/dev/null 2>&1; then
+    xattr -w com.apple.quarantine "0081;$(printf '%x' "$(date +%s)");TideQuota Installer;" "$dmg" ||
+        failed "Cannot mark the image for macOS security review."
+fi
+mkdir "$work/mounted" || failed "Cannot prepare the mount point."
+hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$work/mounted" "$dmg" ||
+    bad_image "Cannot mount the verified image read-only."
+mountpoint="$work/mounted"
+app="$mountpoint/TideQuota.app"
+check_app "$app" || bad_image "App or widget verification failed."
+if [[ $mode == --verify-only ]]; then
+    finish 0 verified "Image, version, architectures and release signatures verified."
+fi
+mkdir -p "$dest" || failed "Cannot create the destination."
+stage=$(mktemp -d "$dest/.TideQuota.XXXXXXXX") || failed "Choose a writable destination."
+ditto --qtn "$app" "$stage/TideQuota.app" || failed "Cannot copy the application."
+# Preserve the source image's quarantine even if its volume did not propagate it.
+qtn=$(xattr -px com.apple.quarantine "$dmg") && [[ -n "$qtn" ]] &&
+    xattr -wx com.apple.quarantine "$qtn" "$stage/TideQuota.app" || failed "Cannot preserve quarantine."
+check_app "$stage/TideQuota.app" || bad_image "The copied app failed verification."
+! present "$target" || conflict "Another app appeared during installation."
+mv -n "$stage/TideQuota.app" "$dest/" || failed "Cannot install the verified app."
+! present "$stage/TideQuota.app" || conflict "Another app appeared during installation."
+check_app "$target" || failed "Cannot confirm the installed copy. Check the destination."
+installed installed

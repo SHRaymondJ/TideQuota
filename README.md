@@ -4,7 +4,15 @@
 
 [简体中文](README.zh-CN.md) · [Bilingual guide (PDF)](Docs/TideQuota-Guide.pdf) · [What’s new](CHANGELOG.md)
 
-[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/latest/download/TideQuota-2.0.0-macOS.dmg) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
+[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.0.0/TideQuota-2.0.0-macOS.dmg) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
+
+**Install with an AI agent** · [Agent instructions](AGENTS.md) · [Review the installer](install.sh)
+
+Send this to an agent that can run commands on your Mac.
+
+> Please install and open TideQuota on this Mac. Follow AGENTS.md at https://github.com/SHRaymondJ/TideQuota
+
+Requires macOS 26 or later. The agent checks the release and leaves existing copies in place. You review any macOS prompts and [add the widget](#install).
 
 <p align="center">
   <img src="Docs/en/Widget.png" width="344" alt="TideQuota widget with three quota orbs and a Sync button">

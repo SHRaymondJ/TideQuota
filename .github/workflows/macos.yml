@@ -26,6 +26,19 @@ jobs:
           uname -m
           xcodebuild -version
           xcrun --sdk macosx --show-sdk-version
+      - name: Check the agent installer and the published script digest
+        run: |
+          /bin/bash -n install.sh
+          /bin/bash -n Tests/install.sh
+          digest="$(shasum -a 256 install.sh | cut -d ' ' -f 1)"
+          grep -Fqx "  expected=$digest" AGENTS.md
+          version="$(sed -n 's/^version=//p' install.sh)"
+          grep -Fq "releases/tag/v$version)" AGENTS.md
+          for readme in README.md README.zh-CN.md; do
+            grep -Fq "releases/download/v$version/TideQuota-$version-macOS.dmg)" "$readme"
+            grep -Fq '(AGENTS.md)' "$readme"
+          done
+          /bin/bash Tests/install.sh
       - name: Test with offline fixtures
         run: bash Tests/run.sh
       - name: Build and verify local signature

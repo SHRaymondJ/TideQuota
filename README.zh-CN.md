@@ -4,7 +4,15 @@
 
 [English](README.md) · [中英双语使用手册（PDF）](Docs/TideQuota-Guide.pdf) · [更新记录](CHANGELOG.md)
 
-[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/latest/download/TideQuota-2.0.0-macOS.dmg) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
+[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.0.0/TideQuota-2.0.0-macOS.dmg) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
+
+**让 AI 助手帮你安装** · [给 Agent 的安装说明](AGENTS.md) · [查看安装脚本](install.sh)
+
+把下面这句话发给能在你 Mac 上执行命令的助手就行。
+
+> 帮我在这台 Mac 上安装并打开潮汐额度，按 https://github.com/SHRaymondJ/TideQuota 仓库里的 AGENTS.md 操作。
+
+需要 macOS 26 或更高版本。助手会校验安装包，保留已有的应用。遇到系统安全提示，由你决定是否允许。最后在[通知中心添加小组件](#安装到通知中心)。
 
 <p align="center">
   <img src="Docs/zh/Widget.png" width="344" alt="潮汐额度通知中心小组件，含三个水球和刷新按钮">
