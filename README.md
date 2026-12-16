@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-CN.md) · [Bilingual guide (PDF)](Docs/TideQuota-Guide.pdf) · [What’s new](CHANGELOG.md)
 
-[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.0.0/TideQuota-2.0.0-macOS.dmg) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
+[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.0.1/TideQuota-2.0.1-macOS.dmg) · [Blocked on first launch?](#if-macos-blocks-the-first-launch) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
 
 **Install with an AI agent** · [Agent instructions](AGENTS.md) · [Review the installer](install.sh)
 
@@ -31,11 +31,30 @@ Each orb shows the **lowest remaining percentage** across the provider’s repor
 
 Requires **macOS 26 or later**. The Universal build includes Apple silicon and Intel. Hardware testing has been on Apple silicon only.
 
-1. Open `TideQuota-2.0.0-macOS.dmg`, drag **TideQuota** into **Applications**, then open it there once.
-2. Sign in to each provider you use through the local client listed below. You can use one provider on its own.
-3. Click the date and time in the menu bar. At the bottom of Notification Center, click **Edit Widgets**, search for **TideQuota**, click **+**, then **Done**.
+1. Get the DMG and its [checksum file](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.0.1/TideQuota-2.0.1-macOS.dmg.sha256) from the [2.0.1 release](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.0.1). Keep them together. In Terminal, run this command in that folder. Continue only if the image name is followed by `OK`. The official agent installer checks the image automatically.
 
-This build uses an ad hoc signature and has no Apple notarization. macOS may block the app or its widget. If you cannot verify the download, use the source build below. Keep system security protections enabled.
+   ```sh
+   shasum -a 256 -c TideQuota-2.0.1-macOS.dmg.sha256
+   ```
+
+2. Open the DMG, drag **TideQuota** to **Applications**, then open the installed copy. If an agent installed it, use the path it reported, usually `~/Applications/TideQuota.app`. For warnings, see [If macOS blocks the first launch](#if-macos-blocks-the-first-launch).
+3. Sign in through the local clients listed below. You can use just one provider.
+4. Click the date and time in the menu bar. At the bottom of Notification Center, click **Edit Widgets**, search for **TideQuota**, click **+**, then **Done**.
+
+### If macOS blocks the first launch
+
+This build is ad hoc signed and has no Apple notarization. A matching checksum confirms that the file matches the release. Read the exact alert before deciding whether to open it.
+
+> **Stop** if the source is uncertain, verification fails, or macOS reports damage, malware or that the app will damage your computer. Check the official release. If the warning persists, keep the app blocked and [report it](SECURITY.md).
+
+- **An app downloaded from the internet** — If macOS simply asks whether to open it, check the name, source and verification result. Choose **Open** only if you trust it.
+- **Developer cannot be verified** or **Apple cannot check for malicious software** — Only if you verified the official download and trust it, you can make an exception for this app.
+
+1. Dismiss the alert. Go to **Apple menu → System Settings → Privacy & Security** and scroll to **Security**.
+2. Check that the blocked app is **TideQuota**. Click **Open Anyway**. If asked again, check the name and click **Open**. Authenticate personally in the macOS dialog if prompted.
+3. The button appears for about an hour after a blocked attempt. If it is missing, try opening the installed copy once more and check again. If it is still missing, stop. On a managed Mac, contact your administrator.
+
+Keep system protections enabled. TideQuota needs neither Documents access nor Full Disk Access. [Claude’s folder trust prompt](#one-time-claude-code-setup) is separate. See Apple’s [alert guide](https://support.apple.com/en-us/102445) and [button location and timing](https://support.apple.com/guide/mac-help/mh40616/mac).
 
 ## Where the numbers come from
 

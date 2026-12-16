@@ -4,7 +4,7 @@
 
 [English](README.md) · [中英双语使用手册（PDF）](Docs/TideQuota-Guide.pdf) · [更新记录](CHANGELOG.md)
 
-[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.0.0/TideQuota-2.0.0-macOS.dmg) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
+[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.0.1/TideQuota-2.0.1-macOS.dmg) · [首次打开被拦截](#首次打开被拦截) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
 
 **让 AI 助手帮你安装** · [给 Agent 的安装说明](AGENTS.md) · [查看安装脚本](install.sh)
 
@@ -31,11 +31,30 @@
 
 需要 **macOS 26 或更高版本**。通用安装包包含 Apple 芯片和 Intel 两种架构，目前只在 Apple 芯片 Mac 上做过实机测试。
 
-1. 打开 `TideQuota-2.0.0-macOS.dmg`，把**潮汐额度**拖入“应用程序”，再从“应用程序”里打开一次。
-2. 在下表列出的本机客户端登录。只用一家服务，装好那一家的客户端就行。
-3. 点菜单栏右上角的日期和时间，在通知中心底部点**编辑小组件**。搜索“潮汐额度”或“TideQuota”，点 **+**，再点**完成**。
+1. 从 [2.0.1 发布页](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.0.1) 下载 DMG 和同名的 [校验文件](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.0.1/TideQuota-2.0.1-macOS.dmg.sha256)。把两个文件放在同一文件夹，在该目录打开终端，运行下面的命令。看到文件名后显示 `OK` 再继续。使用官方 Agent 安装脚本时，这一步会自动完成。
 
-本版采用本机临时签名，未经 Apple 公证。macOS 可能拦截应用或小组件。若无法确认安装包来源，可以按下方步骤从源码构建。请保留系统安全保护。
+   ```sh
+   shasum -a 256 -c TideQuota-2.0.1-macOS.dmg.sha256
+   ```
+
+2. 打开 DMG，把**潮汐额度**拖入“应用程序”，再从那里打开。若由 Agent 安装，请打开它报告的位置，通常是 `~/Applications/TideQuota.app`。遇到警告时，先看[首次打开被拦截](#首次打开被拦截)。
+3. 在下表列出的本机客户端登录。只用一家服务，登录那一家即可。
+4. 点菜单栏右上角的日期和时间，在通知中心底部点**编辑小组件**。搜索“潮汐额度”或“TideQuota”，点 **+**，再点**完成**。
+
+### 首次打开被拦截
+
+本版使用临时签名，未经 Apple 公证。校验通过只能确认文件与发布的版本一致。请先看清提示内容。
+
+> **请停止安装**　如果来源不明、校验失败，或系统提示“已损坏”“将损坏你的电脑”“包含恶意软件”，不要继续打开。回到官方发布页核对文件。若警告仍在，请保留拦截并[报告问题](SECURITY.md)。
+
+- **只问是否打开从互联网下载的应用**　确认应用名称、来源和校验结果都正确，并且你信任它，再点“打开”。
+- **无法验证开发者，或 Apple 无法检查是否包含恶意软件**　仅当你已确认文件来自本项目、校验通过且愿意信任它时，才按下面的步骤为这一个应用放行。
+
+1. 关闭提示，打开苹果菜单 → **系统设置** → **隐私与安全性**，向下滚动到“安全性”。
+2. 确认被拦截的是 **TideQuota（潮汐额度）**，点**仍要打开**。若系统再次询问，核对名称后点“打开”。如需验证身份，请本人在 macOS 系统窗口完成。
+3. 按钮通常只在尝试打开后约一小时内出现。找不到时，重新打开已安装的应用一次，再回到这里。仍看不到时请停下，受管理的 Mac 请联系管理员。
+
+保持系统安全保护开启。无需授予“文稿”或“完全磁盘访问权限”。[Claude 的文件夹信任提示](#首次设置-claude-code)是另一件事。详见 Apple 的[安全提示说明](https://support.apple.com/zh-cn/102445)和[按钮位置及有效时间](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。
 
 ## 额度从哪里来
 

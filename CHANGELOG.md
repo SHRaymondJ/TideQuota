@@ -2,6 +2,11 @@
 
 [English overview](README.md) · [中文首页](README.zh-CN.md)
 
+## v2.0.1
+
+- The English and Chinese guides now explain how to verify the download, handle the first macOS alert and recognize warnings that require stopping. Agents leave security decisions to the user. The updated PDF is included in the disk image. If you already use 2.0.0, you can [read the guide](Docs/TideQuota-Guide.pdf) without reinstalling.
+- 中英文安装说明、双语手册和 Agent 指南补充了下载校验、首次打开和必须停止安装的情况。系统安全提示由用户本人确认。安装包内含新版 PDF。已安装 2.0.0 的用户可[直接看手册](Docs/TideQuota-Guide.pdf)，无需重装。
+
 ## v2.0.0
 
 ### English
