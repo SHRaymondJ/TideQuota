@@ -2,6 +2,9 @@ name: Publish verified macOS release
 on:
   push:
     tags: ['v*.*.*']
+    # One recovery run for the already tested tag after macOS runner starvation.
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
 
 permissions:
   contents: read
@@ -12,7 +15,12 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'SHRaymondJ/TideQuota' && github.ref_type == 'tag'
+    if: >-
+      github.repository == 'SHRaymondJ/TideQuota' &&
+      (github.ref_type == 'tag' ||
+       (github.ref == 'refs/heads/main' && github.event.before == '57915419b45ed651e462bd8a47be94afe637a60f'))
+    env:
+      RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v2.1.2' }}
     runs-on: macos-26
     timeout-minutes: 15
     permissions:
@@ -22,10 +30,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: refs/tags/${{ env.RELEASE_TAG }}
       - name: Verify the tag matches the release
         run: |
-          test "$GITHUB_REF_NAME" = "v$(sed -n 's/^release=//p' package.sh)"
-          test -s "Docs/$GITHUB_REF_NAME.md"
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
+            test "$(git rev-parse HEAD)" = "57915419b45ed651e462bd8a47be94afe637a60f"
+          fi
+          test "$RELEASE_TAG" = "v$(sed -n 's/^release=//p' package.sh)"
+          test -s "Docs/$RELEASE_TAG.md"
       - name: Run offline checks
         run: bash Tests/run.sh
       - name: Build, verify signatures, mount and inspect the disk image
@@ -33,12 +45,12 @@ jobs:
           bash build.sh
           bash package.sh
           cd ..
-          shasum -a 256 -c "TideQuota-${GITHUB_REF_NAME#v}-macOS.dmg.sha256"
+          shasum -a 256 -c "TideQuota-${RELEASE_TAG#v}-macOS.dmg.sha256"
       - name: Publish the verified files
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          image="../TideQuota-${GITHUB_REF_NAME#v}-macOS.dmg"
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "TideQuota ${GITHUB_REF_NAME#v} · 潮汐额度" --notes-file "Docs/$GITHUB_REF_NAME.md" \
+          image="../TideQuota-${RELEASE_TAG#v}-macOS.dmg"
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "TideQuota ${RELEASE_TAG#v} · 潮汐额度" --notes-file "Docs/$RELEASE_TAG.md" \
             "$image" "$image.sha256" Docs/TideQuota-Guide.pdf
