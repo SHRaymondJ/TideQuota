@@ -2,11 +2,48 @@ import AppKit
 import SwiftUI
 import WidgetKit
 import ServiceManagement
+import UserNotifications
 
 @MainActor
 final class Store: ObservableObject {
     @Published var value = Snapshot.blank
     @Published var failed = false
+    @Published var permissionNote = ""
+    @Published var insights = QuotaInsights()
+    @Published var updatePhase = UpdatePhase.idle
+    @Published var offer: TideRelease?
+    @Published var settingsTab = 0
+    @Published var showTrends = false
+    var authorization: Task<Bool,Never>?
+    private var dueAt = [Date?](repeating:nil,count:3)
+    private var lastUse = Date()
+    private var failures = [Int](repeating:0,count:3)
+    private var saveRetry: DispatchWorkItem?
+    private var pausedForInstall: Bool { updatePhase == .restarting }
+    var selected: [Int] { RefreshPolicy.providers(value.selection) }
+
+    func choose(_ providers:[Int]) {
+        value.selection = RefreshPolicy.providers(providers)
+        UserDefaults.standard.set(value.selection,forKey:"selection")
+        persist(immediate:true)
+    }
+
+    func viewed() { lastUse = Date() }
+
+    func refreshOldRows() {
+        let now = Date()
+        for i in Snapshot.names.indices where !running.contains(i) {
+            let sample = value.rows[i].observed ?? lastStart[i]
+            if now.timeIntervalSince(sample) > 45 { refresh(true,only:i) }
+        }
+    }
+
+    func updateClock() {
+        let now = Date()
+        let current = value.current(now)
+        if current != value { value = current }
+    }
+
     @Published var deskVisible = false
     @Published var preferences = false
     @Published var loginEnabled = false
@@ -44,7 +81,7 @@ final class Store: ObservableObject {
         loginNote = state == .requiresApproval ? L("请在系统设置的登录项中允许潮汐额度。","Allow TideQuota under Login Items in System Settings.") : ""
         WidgetCenter.shared.getCurrentConfigurations { [weak self] result in
             guard case let .success(items) = result else { return }
-            let found = items.contains { $0.kind == Snapshot.kind }
+            let found = items.contains { $0.kind == Snapshot.kind || $0.kind == Snapshot.kind + "Single" }
             Task { @MainActor in self?.configured = found }
         }
     }
@@ -74,7 +111,10 @@ final class Store: ObservableObject {
         refresh(true)
     }
     func tick() {
+        guard !pausedForInstall else { return }
         let now = Date()
+        checkRelease(now:now)
+        updateClock()
         let stamp = Self.codexStamp()
         if authStamp != stamp {
             authStamp = stamp
@@ -109,9 +149,21 @@ final class Store: ObservableObject {
             }
         }
         refresh(false)
+        if value.rows.contains(where: { $0.observed != nil }) { objectWillChange.send() }
     }
-    func invalidate(_ i:Int) {
+    private func forget(_ i:Int) {
         value.rows[i] = .unavailable(Snapshot.names[i])
+        insights.clear(Snapshot.names[i])
+        saveHistory()
+        failures[i] = 0
+        dueAt[i] = nil
+        if Bundle.main.bundleIdentifier != nil {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers:["quota."+Snapshot.names[i]])
+        }
+    }
+
+    func invalidate(_ i:Int) {
+        forget(i)
         if running.contains(i) {
             // Discard the in-flight result before requesting the new account.
             retry.insert(i)
@@ -123,44 +175,60 @@ final class Store: ObservableObject {
 
     nonisolated static func fetch(_ i:Int, onIdentity:@escaping (String?)->Void = { _ in }) -> Reading {
         switch i {
-        case 0: return CodexSource.fetch()
-        case 1: return ClaudeSource.fetch()
+        case 0: return CodexSource.fetch(onIdentity:onIdentity)
+        case 1: return ClaudeSource.fetch(onIdentity:onIdentity)
         default: return GravitySource.fetch(onIdentity:onIdentity)
         }
     }
 
     func refresh(_ force:Bool, only:Int? = nil) {
         let now = Date()
-        if force && only == nil && running.count > 0 && lastStart.allSatisfy({ now.timeIntervalSince($0) < 45 }) { return }
+        guard !pausedForInstall else { return }
+        if Self.codexStamp() != authStamp {
+            authStamp = Self.codexStamp()
+            forget(0)
+            if running.contains(0) { retry.insert(0) }
+            else { lastStart[0] = .distantPast }
+            persist(immediate:true)
+        }
+        if force { lastUse = now }
         let interval = UserDefaults.standard.integer(forKey:"frequency")
-        let seconds = Double([120,300,600].contains(interval) ? interval : 300)
-        let targets = (0..<3).filter { i in
-            guard only == nil || only == i, !running.contains(i) else { return false }
-            let age = now.timeIntervalSince(lastStart[i])
-            let reset = value.rows[i].windows?.compactMap(\.reset).min()
-            if force { return age > 1 || value.rows[i].owner == nil }
-            return age >= seconds || (age >= 30 && reset.map { $0 <= now } == true)
+        let targets = Snapshot.names.indices.filter { i in
+            guard (only == nil || only == i), !running.contains(i) else { return false }
+            if force { return now.timeIntervalSince(lastStart[i]) > 1 || value.rows[i].owner == nil }
+            let seconds = RefreshPolicy.interval(setting:interval,lastUse:lastUse,failures:failures[i],now:now)
+            return RefreshPolicy.due(value.rows[i],last:lastStart[i],interval:seconds,now:now,pendingReset:dueAt[i])
         }
         guard !targets.isEmpty else { return }
+        value.targets = Set(running.isEmpty ? [] : value.targets ?? []).union(targets).sorted()
+        let candidates = value.rows
         for i in targets {
             lastStart[i] = now
             if i == 1 { lastClaudeCheck = now }
             if i == 2 { lastGravityCheck = now }
             generation[i] += 1
             running.insert(i)
-            if force { value.rows[i] = .unavailable(Snapshot.names[i]) }
+            dueAt[i] = nil
+            // Never display a previous account while an identity probe is pending.
+            value.rows[i] = .unavailable(Snapshot.names[i])
         }
         value.requested = now
         persist(immediate:force)
         for i in targets {
             let ticket = generation[i]
-            let oldKey = value.rows[i].owner
+            let prior = candidates[i].validated(at:now)
             DispatchQueue.global(qos:force ? .userInitiated : .utility).async { [weak self] in
                 let result = Self.fetch(i) { [weak self] key in
-                    guard let oldKey, key != oldKey else { return }
                     DispatchQueue.main.async { [weak self] in
                         guard let self, self.generation[i] == ticket, self.running.contains(i) else { return }
-                        self.value.rows[i] = .unavailable(Snapshot.names[i])
+                        guard !self.retry.contains(i) else { return }
+                        if let key, key == prior.owner, prior.percent != nil {
+                            self.value.rows[i] = prior.validated(at:Date())
+                        } else if let key, let old = prior.owner, key != old {
+                            self.forget(i)
+                        } else if self.value.rows[i].owner != nil {
+                            self.value.rows[i] = .unavailable(Snapshot.names[i])
+                        } else { return }
                         self.persist(immediate:true)
                     }
                 }
@@ -170,31 +238,63 @@ final class Store: ObservableObject {
     }
 
     private func finish(_ row:Reading,index i:Int,ticket:Int) {
-        guard generation[i] == ticket else { return }
+        guard generation[i] == ticket, running.contains(i), !pausedForInstall else { return }
         if i == 0 {
             let stamp = Self.codexStamp()
-            if stamp != authStamp { authStamp = stamp; if !rechecked.contains(i) { retry.insert(i) } }
+            if stamp != authStamp {
+                authStamp = stamp
+                retry.insert(i)
+            }
         }
         running.remove(i)
         let switched = row.accountChanged == true
-        if retry.remove(i) != nil || (switched && !rechecked.contains(i)) {
-            rechecked.insert(i)
-            value.rows[i] = .unavailable(Snapshot.names[i])
-            refresh(true,only:i)
+        if retry.remove(i) != nil || switched {
+            forget(i)
+            if rechecked.insert(i).inserted {
+                refresh(true,only:i)
+            } else {
+                rechecked.remove(i)
+                lastStart[i] = .distantPast
+                persist(immediate:true)
+            }
             return
         }
         rechecked.remove(i)
-        value.rows[i] = row
+        let now = Date()
+        let old = value.rows[i]
+        if old.owner != nil && row.owner != old.owner { forget(i) }
+        let result = RefreshPolicy.merge(row,previous:old,at:now)
+        value.rows[i] = result
+        dueAt[i] = ((result.windows?.compactMap(\.reset) ?? [])+[result.reset].compactMap { $0 }).filter { $0 > now }.min()
+        failures[i] = row.percent == nil ? min(failures[i]+1,3) : 0
+        record(result,now:now)
         persist(immediate:running.isEmpty)
     }
 
-    private func persist(immediate:Bool) {
-        value = Snapshot(time:Date(),rows:value.rows,pending:running.sorted(),requested:value.requested,language:TideLanguage.preference)
-        do { try value.save(); failed = false } catch { failed = true }
+    func persist(immediate:Bool,attempt:Int = 0) {
+        guard !pausedForInstall else { return }
+        saveRetry?.cancel()
         widgetReload?.cancel()
+        let now = Date()
+        let previous = value
+        value = Snapshot(time:now,rows:previous.rows,pending:running.sorted(),requested:previous.requested,
+                         language:TideLanguage.preference,selection:previous.selection,targets:previous.targets,
+                         updateVersion:offer?.version)
+        do {
+            try value.save()
+            failed = false
+        } catch {
+            failed = true
+            if attempt < 3 {
+                let work = DispatchWorkItem { [weak self] in self?.persist(immediate:true,attempt:attempt+1) }
+                saveRetry = work
+                DispatchQueue.main.asyncAfter(deadline:.now()+Double(1 << attempt),execute:work)
+            }
+            return
+        }
         let work = DispatchWorkItem { [weak self] in
             self?.lastWidgetWrite = Date()
-            WidgetCenter.shared.reloadTimelines(ofKind:Snapshot.kind)
+            for kind in [Snapshot.kind, Snapshot.kind+"Single"] { WidgetCenter.shared.reloadTimelines(ofKind:kind) }
         }
         widgetReload = work
         let gap = Date().timeIntervalSince(lastWidgetWrite)

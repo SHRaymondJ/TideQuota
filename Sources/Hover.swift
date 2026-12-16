@@ -11,20 +11,20 @@ struct QuickLook: View {
                 Text(L("点击水球打开", "Click an orb to open")).foregroundStyle(.secondary).font(.system(size:11))
             }
             ForEach(0..<3,id:\.self) { index in
-                let r = store.value.rows[index]
+                let r = store.value.rows[index].validated(at:Date())
                 Divider()
                 HStack {
                     Circle().fill(tones[index]).frame(width:7,height:7)
                     Text(r.name).fontWeight(.semibold)
                     if index == 2 { Text("Gemini").foregroundStyle(.secondary) }
                     Spacer()
-                    Text(r.label).fontWeight(.semibold).foregroundStyle(tones[index])
+                    Text((r.cached == true ? L("上次 ","Last "):"")+r.label).fontWeight(.semibold).foregroundStyle(tones[index])
                 }
-                let detail = index == 0 ? r.reset.map { reset in
-                    let time = reset.localStamp()
-                    return L("\(r.period)额度  ·  \(time) 重置", "\(r.period) limit  ·  Resets \(time)")
-                } ?? r.note : r.note
-                Text(detail).font(.system(size:12)).foregroundStyle(.white.opacity(0.76)).fixedSize(horizontal:false,vertical:true)
+                let detail = (r.windows ?? []).map { window in
+                    let reset = window.reset.map { " · " + $0.localStamp() } ?? ""
+                    return window.shortTitle + "  " + window.label + reset
+                }.joined(separator:"\n")
+                Text(detail.isEmpty ? r.note : detail).font(.system(size:12)).foregroundStyle(.white.opacity(0.76)).fixedSize(horizontal:false,vertical:true)
             }
         }.padding(17).frame(width:310).foregroundStyle(.white)
             .background(OceanGlass())

@@ -4,8 +4,8 @@ set -uo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 umask 077
 
-version=2.0.1
-digest=08d416463c4a2f722b5330d2dd3ad413d53e5c5986a9c1807686c73a9de444e6
+version=2.1.0
+digest=758ea3f1989ac1f218fb8ecd4bdd03d54abc4c89caac9bc3482a769b76ee39b3
 url="https://github.com/SHRaymondJ/TideQuota/releases/download/v$version/TideQuota-$version-macOS.dmg"
 mode=install
 dest= image= target= work= stage= mountpoint=
@@ -86,13 +86,21 @@ check_bundle() {
 }
 check_app() {
     check_bundle "$1" app.tidequota.mac \
+        35af335d56a2338d6140f4e8be4923efda12ed807d5d081143d1683c2f6db668 \
+        7231813988146b4dfbcc2b815bbb38eed93c3984ecbb319282ae8da2f00e4a3a "$version" &&
+    check_bundle "$1/Contents/PlugIns/TideWidget.appex" app.tidequota.mac.Widget \
+        8f09ac2f23f27731e9f0aba8b6998d0d9b7b842acffe79427c4a570deab4f057 \
+        c08f5fe29d2825babd307421ba917c31253cad07d05bcfa42b97a038575cfa65 "$version"
+}
+check_201() {
+    check_bundle "$1" app.tidequota.mac \
         921bfb3dfda6524e8fe2ec4a16df125d710ca008394cc82c244d753060e89e1e \
-        540ad5d45e45660452982675327562ad6ef871cad3c772780794db50ce967f17 "$version" &&
+        540ad5d45e45660452982675327562ad6ef871cad3c772780794db50ce967f17 2.0.1 &&
     check_bundle "$1/Contents/PlugIns/TideWidget.appex" app.tidequota.mac.Widget \
         d84c603904f56c253839325689e5bc0e0f97d5f44d56f19f5d8705669cdaafc1 \
-        3bc0b5dc5db2690f2a821af77338323e109520c7fa3853229e18dad19cc438db "$version"
+        3bc0b5dc5db2690f2a821af77338323e109520c7fa3853229e18dad19cc438db 2.0.1
 }
-# 2.0.1 updates the manual. Keep a verified 2.0.0 installation in place.
+# Recognize verified 2.0.x installs without silently replacing them.
 check_previous_install() {
     check_bundle "$1" app.tidequota.mac \
         6a77835a0a6ebf46039e04ec52c6e5973656aa640051cfbcef07013d6345f55f \
@@ -128,6 +136,9 @@ if [[ $mode != --verify-only ]]; then
     fi
     if present "$target"; then
         if check_app "$target" 2>/dev/null; then
+            installed already_installed
+        elif check_201 "$target" 2>/dev/null; then
+            version=2.0.1
             installed already_installed
         elif check_previous_install "$target" 2>/dev/null; then
             version=2.0.0

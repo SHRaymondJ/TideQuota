@@ -21,9 +21,10 @@ enum GravitySource {
         }
     }
 
-    private static func run(_ tool: URL, _ args: [String]) -> Data? {
+    private static func run(_ tool: URL, _ args: [String], onTimeout: () -> Void = {}) -> Data? {
+        // Two identity checks plus usage fit the 55-second pending indicator.
         QuotaCommand.invoke(tool, args, folder: FileManager.default.homeDirectoryForCurrentUser,
-                            timeout: args == statusArgs ? 12 : 32)
+                            timeout: args == statusArgs ? 12 : 29, onTimeout: onTimeout)
     }
 
     static func currentKey() -> String? {
@@ -43,30 +44,37 @@ enum GravitySource {
             onIdentity(nil)
             return .missingClient(name, L("按需安装 Antigravity CLI（agy）并登录。", "Install Antigravity CLI (agy) and sign in to enable it."))
         }
-        return fetch(onIdentity: onIdentity, invoke: { run(tool, $0) })
+        var usageTimedOut = false
+        return fetch(onIdentity: onIdentity, timedOut: { usageTimedOut }) { args in
+            run(tool, args) { if args != statusArgs { usageTimedOut = true } }
+        }
     }
 
-    static func fetch(onIdentity: @escaping (String?) -> Void,
-                      invoke: @escaping ([String]) -> Data?) -> Reading {
-        // agy usage does not identify its owner. Probe independently while the
-        // quota command is in flight, and check again before publishing data.
-        let first = DispatchQueue(label: "TideQuota.agy.status")
-        var initial: Account?
-        let check = DispatchWorkItem {
-            initial = Account(invoke(statusArgs))
-            onIdentity(initial?.key)
-        }
-        first.async(execute: check)
-        let payload = invoke(["usage", "--json"])
-        check.wait()
+    static func fetch(onIdentity: (String?) -> Void, timedOut: () -> Bool = { false },
+                      invoke: ([String]) -> Data?) -> Reading {
+        // agy usage does not identify its owner. A concurrent first probe
+        // could finish after the usage call and identify a different account.
+        let initial = Account(invoke(statusArgs))
+        onIdentity(initial?.key)
         guard let initial else {
             return unavailable(L("无法确认账号，请用 agy login --status 检查登录状态。", "Run agy login --status to verify your account."))
         }
-        guard let payload, let response = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
-              response["status"] as? String == "SUCCESS",
-              (response["command"] as? [String: Any])?["name"] as? String == "usage",
-              var reading = Gravity.parse(payload, now: Date()) else {
-            return unavailable(L("暂未取得 Gemini 额度，请稍后刷新。", "Gemini quota unavailable. Refresh later."), initial)
+        var reading: Reading
+        if let payload = invoke(["usage", "--json"]) {
+            guard let response = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
+                  response["status"] as? String == "SUCCESS",
+                  (response["command"] as? [String: Any])?["name"] as? String == "usage" else {
+                return unavailable(L("请检查 Antigravity 的登录状态和网络。", "Check Antigravity sign-in and connectivity."))
+            }
+            guard let quota = Gravity.parse(payload, now: Date()) else {
+                return unavailable(L("Antigravity 未返回可用的 Gemini 额度。", "Antigravity reported no usable Gemini quota."))
+            }
+            reading = quota
+        } else if timedOut() {
+            reading = unavailable(L("Gemini 额度查询超时，请稍后刷新。", "Gemini usage timed out. Refresh later."))
+            reading.transient = true
+        } else {
+            return unavailable(L("暂未取得 Gemini 额度，请检查登录和网络。", "Gemini quota unavailable. Check sign-in and connectivity."))
         }
         guard let final = Account(invoke(statusArgs)) else {
             onIdentity(nil)

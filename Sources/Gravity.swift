@@ -1,7 +1,8 @@
 import Foundation
 
 enum QuotaCommand {
-    static func invoke(_ url: URL, _ args: [String], folder: URL, timeout: TimeInterval) -> Data? {
+    static func invoke(_ url: URL, _ args: [String], folder: URL, timeout: TimeInterval,
+                       onTimeout: () -> Void = {}) -> Data? {
         let process = Process(), pipe = Pipe()
         process.executableURL = url
         process.arguments = args
@@ -33,6 +34,7 @@ enum QuotaCommand {
                 while process.isRunning && ProcessInfo.processInfo.systemUptime < until {
                     Thread.sleep(forTimeInterval:0.01)
                 }
+                if process.isRunning && result.isEmpty { onTimeout() }
                 return !process.isRunning && process.terminationStatus == 0 ? result : nil
             }
             if bytes < 0 {
@@ -42,6 +44,8 @@ enum QuotaCommand {
             guard result.count + bytes <= 1_048_576 else { return nil }
             result.append(contentsOf: buffer.prefix(bytes))
         }
+        // A partial reply may contain an authentication or format error.
+        if process.isRunning && result.isEmpty { onTimeout() }
         return nil
     }
 
@@ -49,20 +53,29 @@ enum QuotaCommand {
         let title: String
         let left: Double
         let reset: Date?
+        var minutes: Int? = nil
     }
 
     static func reading(_ name:String, _ list:[Bucket], _ note:String, now:Date) -> Reading? {
         let valid = list.filter { $0.left.isFinite && (0...100).contains($0.left) && ($0.reset ?? .distantFuture) > now }
-        guard let min = valid.min(by:{ $0.left < $1.left }) else { return nil }
-        let summary = valid.map { b in
+        // With two exhausted limits both have to recover. An unknown reset
+        // cannot be promised at the other window's (known) time.
+        guard let limit = valid.min(by: { a, b in
+            if a.left == 0 && b.left == 0 {
+                return (a.reset ?? .distantFuture) > (b.reset ?? .distantFuture)
+            }
+            return a.left < b.left
+        }) else { return nil }
+        let windows = valid.map { QuotaWindow(title:$0.title,remaining:$0.left,reset:$0.reset,minutes:$0.minutes) }
+        let summary = windows.map { b in
             let date = b.reset.map { reset in
                 let time = reset.localStamp(.distantPast)
                 return L("  ·  \(time) 重置", "  ·  Resets \(time)")
-            } ?? ""
-            let amount = Int(b.left.rounded())
-            return L("\(b.title)余 \(amount)%", "\(b.title) · \(amount)% left") + date
+            } ?? L("  ·  重置时间未知", "  ·  Reset unknown")
+            return L("\(b.title)余 \(b.label)", "\(b.title) · \(b.label) left") + date
         }.joined(separator:"\n")
-        return Reading(name:name,remaining:min.left,observed:now,reset:min.reset,period:min.title,note:note+summary,windows:valid.map { QuotaWindow(title:$0.title,remaining:$0.left,reset:$0.reset) })
+        return Reading(name:name,remaining:limit.left,observed:now,reset:limit.reset,period:limit.title,
+                       note:note+summary,windows:windows,missingWindow:valid.count < list.count ? true : nil)
     }
 }
 
@@ -90,12 +103,19 @@ enum Gravity {
         guard let report = try? JSONDecoder().decode(Report.self,from:data),
               let group = report.command.data.groups.first(where: { $0.name.lowercased().contains("gemini") }) else { return nil }
         let formatter = ISO8601DateFormatter()
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let buckets = group.buckets.sorted { $0.window < $1.window }.compactMap { b -> QuotaCommand.Bucket? in
             guard let f = b.remaining_fraction, (0...1).contains(f), ["weekly","5h"].contains(b.window) else { return nil }
-            let reset = b.reset_time.flatMap { formatter.date(from:$0) }
-            return .init(title:b.window=="weekly" ? L("7 天", "7d") : L("5 小时", "5h"), left:f*100, reset:reset)
+            let reset = b.reset_time.flatMap { fractional.date(from:$0) ?? formatter.date(from:$0) }
+            let weekly = b.window == "weekly"
+            return .init(title:weekly ? L("7 天", "7d") : L("5 小时", "5h"), left:f*100,
+                         reset:reset, minutes:weekly ? 10080 : 300)
         }
-        return QuotaCommand.reading("Antigravity",buckets,"",now:now)
+        guard var result = QuotaCommand.reading("Antigravity",buckets,"Gemini · ",now:now) else { return nil }
+        let reported = Set(result.windows?.compactMap(\.minutes) ?? [])
+        if reported != [300, 10080] { result.missingWindow = true }
+        return result
     }
 
 }
@@ -132,7 +152,8 @@ enum ClaudeUsage {
         guard let rows = try? JSONDecoder().decode([Item].self,from:data),
               Set(rows.map(\.window)) == ["5h","weekly"] else { return nil }
         let parsed = rows.map { item in
-            QuotaCommand.Bucket(title:item.window=="5h" ? L("5 小时", "5h") : L("7 天", "7d"),left:100-Double(item.used),reset:resetDate(item,now:now))
+            QuotaCommand.Bucket(title:item.window=="5h" ? L("5 小时", "5h") : L("7 天", "7d"),
+                                left:100-Double(item.used),reset:resetDate(item,now:now),minutes:item.window=="5h" ? 300 : 10080)
         }
         return QuotaCommand.reading("Claude",parsed,"",now:now)
     }

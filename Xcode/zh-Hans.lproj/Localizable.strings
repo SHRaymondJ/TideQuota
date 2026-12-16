@@ -1,3 +1,10 @@
 "TideQuota" = "潮汐额度";
 "Refresh TideQuota" = "刷新潮汐额度";
 "Refresh in place or tap an orb for details." = "点右上角原地刷新，点水球查看账号和重置时间。";
+"Service" = "服务";
+"Select a service" = "选择服务";
+"TideQuota · Single" = "潮汐额度 · 单项";
+"Choose a service to see its quota and reset times." = "选择一家服务，查看各周期的额度和重置时间。";
+"Antigravity · Gemini" = "Antigravity · Gemini";
+"Claude" = "Claude";
+"Codex" = "Codex";

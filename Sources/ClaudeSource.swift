@@ -51,20 +51,31 @@ enum ClaudeSource {
         return account(cli, in: directory)?.key
     }
 
-    static func fetch() -> Reading { fetch(using: executable) }
+    static func fetch(onIdentity: (String?) -> Void = { _ in }) -> Reading {
+        fetch(using: executable, onIdentity: onIdentity)
+    }
 
-    static func fetch(using cli: URL?) -> Reading {
+    static func fetch(using cli: URL?, onIdentity: (String?) -> Void = { _ in }) -> Reading {
         func missing(_ reason: String, _ user: Account? = nil, accountChanged: Bool? = nil) -> Reading {
             Reading(name: "Claude", remaining: nil, observed: nil, reset: nil, period: "", note: reason,
                     account: user?.label, owner: user?.key, accountChanged: accountChanged)
         }
-        guard let cli else { return .missingClient("Claude", L("按需安装 Claude Code，登录订阅账号。", "Install Claude Code and sign in with a subscription.")) }
-        guard let directory = workspace else { return missing(L("无法创建独立的额度查询目录。", "Cannot create the dedicated quota folder.")) }
-        guard let before = account(cli, in: directory) else {
+        guard let cli else {
+            onIdentity(nil)
+            return .missingClient("Claude", L("按需安装 Claude Code，登录订阅账号。", "Install Claude Code and sign in with a subscription."))
+        }
+        guard let directory = workspace else {
+            onIdentity(nil)
+            return missing(L("无法创建独立的额度查询目录。", "Cannot create the dedicated quota folder."))
+        }
+        let initial = account(cli, in: directory)
+        onIdentity(initial?.key)
+        guard let before = initial else {
             return missing(L("未识别 Claude Code 订阅账号，请检查登录状态。", "Check your Claude Code subscription sign-in."))
         }
         let result = usage(cli, in: directory)
         guard let after = account(cli, in: directory), before.key == after.key else {
+            onIdentity(nil)
             return missing(L("账号已变化，请重新刷新。", "Account changed. Refresh again."), accountChanged: true)
         }
         switch result {
@@ -73,6 +84,10 @@ enum ClaudeSource {
             reading.owner = after.key
             return reading
         case .blocked: return missing(L("请先打开 Claude Code，完成登录或首次设置。", "Open Claude Code to finish setup or sign in."), after)
+        case .timeout:
+            var row = missing(L("Claude 额度查询超时，请稍后刷新。", "Claude usage timed out. Refresh later."), after)
+            row.transient = true
+            return row
         case .unavailable: return missing(L("未读到额度，请在 Claude Code 中检查 /usage。", "Check /usage in Claude Code."), after)
         case .untrusted:
             var row = missing(L("在终端粘贴，核对专用目录后再确认。", "Paste in Terminal and review the folder."), after)
@@ -81,7 +96,7 @@ enum ClaudeSource {
         }
     }
 
-    private enum Outcome { case value(Reading), untrusted, blocked, unavailable }
+    private enum Outcome { case value(Reading), untrusted, blocked, unavailable, timeout }
 
     private static let escape = try! NSRegularExpression(pattern: #"\x1b(?:\[[0-9;?:<>]*[ -/]*[@-~]|\][^\x07]*\x07)"#)
     private static let window = try! NSRegularExpression(
@@ -102,7 +117,7 @@ enum ClaudeSource {
             if name == "5h", let next,
                rest[next...].lowercased().hasPrefix("current week (all models)"),
                line.range(of: #"(?:^|\s)0%\s+used\s*$"#, options: [.regularExpression, .caseInsensitive]) != nil {
-                buckets.append(.init(title: L("5 小时", "5h"), left: 100, reset: nil))
+                buckets.append(.init(title: L("5 小时", "5h"), left: 100, reset: nil, minutes: 300))
                 continue
             }
             guard let m = window.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
@@ -112,7 +127,8 @@ enum ClaudeSource {
                   let zoneRange = Range(m.range(at: 3), in: line) else { return nil }
             let item = ClaudeUsage.Item(window: name, used: used, reset: String(line[resetRange]), zone: String(line[zoneRange]))
             let reset = ClaudeUsage.resetDate(item, now: now)
-            buckets.append(.init(title: name == "weekly" ? L("7 天", "7d") : L("5 小时", "5h"), left: Double(100 - used), reset: reset))
+            buckets.append(.init(title: name == "weekly" ? L("7 天", "7d") : L("5 小时", "5h"),
+                                 left: Double(100 - used), reset: reset, minutes: name == "weekly" ? 10080 : 300))
         }
         return QuotaCommand.reading("Claude", buckets, "", now: now)
     }
@@ -165,7 +181,8 @@ enum ClaudeSource {
                 .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
             let lower = text.lowercased()
             if ["quick safety check", "i trust", "trust this"].contains(where: lower.contains) { return .untrusted }
-            if ["select a theme", "sign in to", "login required", "do you want", "/login", "401 unauthorized"]
+            if ["select a theme", "sign in to", "login required", "do you want", "/login", "401 unauthorized",
+                "authentication error", "403 forbidden", "token expired"]
                 .contains(where: lower.contains) { return .blocked }
             switch stage {
             case .prompt:
@@ -185,6 +202,11 @@ enum ClaudeSource {
             case .report:
                 if let reading = parse(text, now: Date()) { return .value(reading) }
             }
+        }
+        // Never reuse a reading for a partial screen, a login prompt, or a
+        // stalled startup. Only the acknowledged /usage request may time out.
+        if stage == .report, input.isEmpty, process.isRunning, ProcessInfo.processInfo.systemUptime >= end {
+            return .timeout
         }
         return .unavailable
     }

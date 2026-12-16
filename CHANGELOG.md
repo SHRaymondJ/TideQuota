@@ -2,6 +2,24 @@
 
 [English overview](README.md) · [中文首页](README.zh-CN.md)
 
+## v2.1.0
+
+[Release notes · 版本说明](Docs/v2.1.0.md)
+
+### English
+
+- Pin one service per small widget. Choose and reorder up to three on the existing medium widget. Both sizes refresh in place.
+- Smart refresh adapts to activity and failures. Orbs distinguish **&lt;1%** and **&gt;99%** from empty and full, identify the limiting window and label temporary cached readings.
+- Review local 24-hour trends and estimates of when a window may run out. Low quota, recovery and release notifications are opt-in.
+- Daily GitHub Releases checks can be disabled. Choose when to download and restart. Users on 2.0.x need one manual upgrade to get this feature.
+
+### 中文
+
+- 新增可固定一家服务的小号组件。已有中号组件可保留，支持选择一至三家并调整顺序。两种尺寸都能原地刷新。
+- 智能刷新会根据使用频率和查询失败情况调整间隔。水球区分 **&lt;1%**、**&gt;99%** 与真正用完、回满，标出限制周期和临时缓存。
+- 在本机查看最近 24 小时的趋势和预计耗尽时间。低额度、恢复和新版系统通知都需自行开启。
+- 默认每天检查 GitHub Releases，可以关闭。用户点更新后才会下载和重启。2.0.x 用户需先手动升级一次。
+
 ## v2.0.1
 
 - The English and Chinese guides now explain how to verify the download, handle the first macOS alert and recognize warnings that require stopping. Agents leave security decisions to the user. The updated PDF is included in the disk image. If you already use 2.0.0, you can [read the guide](Docs/TideQuota-Guide.pdf) without reinstalling.

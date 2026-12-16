@@ -1,3 +1,10 @@
 "TideQuota" = "TideQuota";
 "Refresh TideQuota" = "Refresh TideQuota";
 "Refresh in place or tap an orb for details." = "Refresh in place or tap an orb for details.";
+"Service" = "Service";
+"Select a service" = "Select a service";
+"TideQuota · Single" = "TideQuota · Single";
+"Choose a service to see its quota and reset times." = "Choose a service to see its quota and reset times.";
+"Antigravity · Gemini" = "Antigravity · Gemini";
+"Claude" = "Claude";
+"Codex" = "Codex";

@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import WidgetKit
+import UserNotifications
 
 final class DetailWindow: NSWindow {
     override var canBecomeKey: Bool { true }
@@ -93,7 +94,9 @@ final class DesktopView: NSHostingView<DesktopSurface> {
 struct DesktopSurface: View {
     @ObservedObject var store: Store
     var body: some View {
-        CardSurface(snapshot:store.value,now:Date()).frame(width:344,height:164)
+        TimelineView(.periodic(from:.now,by:30)) { tick in
+            CardSurface(snapshot:store.value.current(tick.date),now:tick.date)
+        }.frame(width:344,height:164)
             .accessibilityElement(children:.combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { store.showDetails() }
@@ -101,7 +104,21 @@ struct DesktopSurface: View {
 }
 
 @MainActor
-final class Agent: NSObject, NSApplicationDelegate {
+final class Agent: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+    nonisolated func userNotificationCenter(_ center:UNUserNotificationCenter,
+            willPresent notification:UNNotification,withCompletionHandler completionHandler:@escaping (UNNotificationPresentationOptions)->Void) {
+        completionHandler([.banner,.list])
+    }
+
+    nonisolated func userNotificationCenter(_ center:UNUserNotificationCenter, didReceive response:UNNotificationResponse,
+            withCompletionHandler completionHandler:@escaping ()->Void) {
+        let update = response.notification.request.identifier == "release"
+        Task { @MainActor in
+            self.present()
+            if update { self.store.preferences = true; self.store.settingsTab = 2 }
+            completionHandler()
+        }
+    }
     private let store = Store()
     private var detail: NSWindow?
     private var desk: NSPanel?
@@ -118,6 +135,8 @@ final class Agent: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline:.now()+0.4) { self.checkWindows() }
             return
         }
+        UNUserNotificationCenter.current().delegate = self
+        store.setupServices()
         store.inspectSettings()
         if !store.busy { store.refresh(true) }
         timer = Timer.scheduledTimer(withTimeInterval:12,repeats:true) { [weak self] _ in
@@ -188,10 +207,11 @@ final class Agent: NSObject, NSApplicationDelegate {
     }
     @objc func wake() { store.refresh(true) }
     func application(_ app:NSApplication, open urls:[URL]) {
-        guard let route = urls.first(where:{ $0.scheme?.lowercased() == Bundle.main.bundleIdentifier?.lowercased() })?.host else { return }
+        guard let id = Bundle.main.bundleIdentifier, let url = urls.first(where:{ $0.scheme?.lowercased() == id.lowercased() }),
+              let route = url.host else { return }
         receivedURL = true
         switch route {
-        case "refresh": store.refresh(true)
+        case "refresh": store.refresh(true,only:RefreshPolicy.destination(url,bundle:id))
         case "details": present()
         default: break
         }
@@ -203,9 +223,11 @@ final class Agent: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     private func present() {
         store.preferences = false
+        store.showTrends = false
+        store.viewed()
         if !testing {
             store.inspectSettings()
-            if !store.busy && Date().timeIntervalSince(store.value.time) > 45 { store.refresh(true) }
+            store.refreshOldRows()
         }
         if detail == nil {
             let host = NSHostingView(rootView:Details(store:store))
@@ -259,12 +281,13 @@ final class Agent: NSObject, NSApplicationDelegate {
 
 @main struct TideApp {
     @MainActor static func main() {
+        UserDefaults.standard.register(defaults:["frequency":0,"threshold":10,"automaticChecks":true])
         let app = NSApplication.shared
         app.appearance = NSAppearance(named:.darkAqua)
         if let index = CommandLine.arguments.firstIndex(of:"--verify"),index+1<CommandLine.arguments.count {
             let folder = URL(fileURLWithPath:CommandLine.arguments[index+1])
             let model = Store()
-            model.value = Snapshot.load().current(Date())
+            model.value = .blank
             let now = Date()
             func render<V:View>(_ view:V,_ filename:String) {
                 let renderer = ImageRenderer(content:view)
@@ -273,15 +296,33 @@ final class Agent: NSObject, NSApplicationDelegate {
                 try! png.write(to:folder.appendingPathComponent(filename+".png"))
             }
             render(CardSurface(snapshot:.blank,now:now,demo:true).frame(width:344,height:164),"Demo")
-            render(DesktopSurface(store:model),"Live")
+            render(CardSurface(snapshot:model.value,now:now).frame(width:344,height:164),"Blank")
             render(Details(store:model),"Details")
             render(QuickLook(store:model),"Hover")
             model.preferences = true
             render(Details(store:model),"Settings")
+            model.settingsTab = 1
+            render(Details(store:model),"Layout")
+            model.settingsTab = 2
+            render(Details(store:model),"Alerts")
             model.preferences = false
             model.configured = true
             model.value = Snapshot.example(now)
             render(Details(store:model),"Example")
+            render(SingleCardSurface(snapshot:model.value,now:now,provider:2).frame(width:164,height:164),"Single")
+            for j in (0...8).reversed() {
+                let date = now.addingTimeInterval(Double(-j)*300)
+                for r in model.value.rows {
+                    let amount = (r.remaining ?? 0)+Double(j)*1.7
+                    let window = QuotaWindow(title:r.period,remaining:amount,reset:r.reset,minutes:r.name == "Claude" ? 300 : 10080)
+                    let sample = Reading(name:r.name,remaining:amount,observed:date,reset:r.reset,period:r.period,note:"",owner:"sample",windows:[window])
+                    _ = model.insights.record(sample,at:date,threshold:10)
+                }
+            }
+            for k in 0..<3 { model.value.rows[k].owner = "sample" }
+            model.showTrends = true
+            render(Details(store:model),"Trends")
+            model.showTrends = false
             render(CardSurface(snapshot:model.value,now:now,refresh:{}).frame(width:344,height:164),"Widget")
             model.value.rows[1] = Reading(name:"Claude",remaining:nil,observed:nil,reset:nil,period:"",note:L("在终端粘贴，核对专用目录后再确认。","Paste in Terminal and review the folder."),setup:.reviewFolder)
             model.value.rows[2] = .missingClient("Antigravity",L("按需安装 Antigravity CLI（agy）并登录。","Install Antigravity CLI (agy) and sign in to enable it."))
@@ -310,8 +351,9 @@ final class Agent: NSObject, NSApplicationDelegate {
                 switch result {
                 case .success(let widgets):
                     let count = widgets.filter { $0.kind == Snapshot.kind && $0.family == .systemMedium }.count
-                    print("configured medium widgets:", count)
-                    exit(count > 0 ? 0 : 2)
+                    let small = widgets.filter { $0.kind == Snapshot.kind + "Single" && $0.family == .systemSmall }.count
+                    print("configured widgets, medium:", count, "small:",small)
+                    exit(count+small > 0 ? 0 : 2)
                 case .failure(let error):
                     print("WidgetKit query failed:", error.localizedDescription)
                     exit(1)
@@ -346,8 +388,8 @@ extension Snapshot {
     static func example(_ now:Date) -> Snapshot {
         var rows = [Reading]()
         for i in 0..<3 {
-            let a = QuotaCommand.Bucket(title:L("5 小时","5h"),left:[87.0,42,78][i],reset:now.addingTimeInterval([5100.0,10800,8400][i]))
-            let b = QuotaCommand.Bucket(title:L("7 天","7d"),left:[79.0,61,65][i],reset:now.addingTimeInterval([173700.0,96400,265200][i]))
+            let a = QuotaCommand.Bucket(title:L("5 小时","5h"),left:[87.0,42,78][i],reset:now.addingTimeInterval([5100.0,10800,8400][i]),minutes:300)
+            let b = QuotaCommand.Bucket(title:L("7 天","7d"),left:[79.0,61,65][i],reset:now.addingTimeInterval([173700.0,96400,265200][i]),minutes:10080)
             var row = QuotaCommand.reading(names[i],[a,b],"",now:now)!
             row.account = ["mi•••@e•••.com","yu•••@e•••.com","ar•••@e•••.com"][i]
             rows.append(row)

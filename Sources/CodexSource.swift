@@ -30,7 +30,7 @@ enum CodexSource {
         let rateLimits: Limits?
     }
 
-    static func fetch() -> Reading {
+    static func fetch(onIdentity: (String?) -> Void = { _ in }) -> Reading {
         let bundles = ["/Applications", "~/Applications"].flatMap { dir in
             ["Codex", "ChatGPT"].flatMap { app in
                 let base = "\(dir)/\(app).app/Contents/Resources/"
@@ -39,9 +39,10 @@ enum CodexSource {
             }
         }
         guard let url = Tools.find("codex", extra: bundles) else {
+            onIdentity(nil)
             return .missingClient("Codex", L("按需安装 Codex 后登录 ChatGPT。", "Install Codex and sign in with ChatGPT to enable it."))
         }
-        return fetch(executable: url, timeout: 22, retryTransport: true)
+        return fetch(executable: url, timeout: 22, retryTransport: true, onIdentity: onIdentity)
     }
 
     private static func empty(_ note: String, accountChanged: Bool? = nil) -> Reading {
@@ -63,29 +64,46 @@ enum CodexSource {
                 let title = n % 1440 == 0 ? L("\(n / 1440) 天", "\(n / 1440)d") :
                     (n % 60 == 0 ? L("\(n / 60) 小时", "\(n / 60)h") : L("\(n) 分钟", "\(n)m"))
                 return .init(title: title, left: 100 - value.usedPercent,
-                             reset: value.resetsAt.map { Date(timeIntervalSince1970: $0) })
+                             reset: value.resetsAt.map { Date(timeIntervalSince1970: $0) }, minutes: n)
             }
-            if let valid = QuotaCommand.reading("Codex", windows, "", now: now) { result = valid }
+            if var valid = QuotaCommand.reading("Codex", windows, "", now: now) {
+                if windows.count < [limits.primary, limits.secondary].compactMap({ $0 }).count {
+                    valid.missingWindow = true
+                }
+                result = valid
+            }
         }
+        return identified(result, account, usageID: usage.accountId)
+    }
+
+    private static func identified(_ row: Reading, _ account: Account, usageID: String?) -> Reading {
+        var result = row
+        let workspace = account.workspaceRouting?.chatgptAccountId
         let email = account.account?.email?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !email.isEmpty { result.account = Identity.mask(email) }
         // A workspace can contain several users. Its ID alone cannot own a cache entry.
         let user = account.userId ?? email.lowercased()
-        let team = workspace ?? usage.accountId ?? account.account?.workspaceName ?? ""
+        let team = workspace ?? usageID ?? account.account?.workspaceName ?? ""
         guard !user.isEmpty else { return empty(L("无法识别 Codex 账号，请重新登录。", "Sign in to Codex again to verify your account.")) }
         result.owner = Identity.key("codex\u{0}" + user + "\u{0}" + team)
         return result
     }
 
-    static func fetch(executable: URL, timeout: TimeInterval, retryTransport: Bool = false) -> Reading {
+    static func fetch(executable: URL, timeout: TimeInterval, retryTransport: Bool = false,
+                      onIdentity: (String?) -> Void = { _ in }) -> Reading {
         do {
-            return try query(executable: executable, timeout: timeout)
+            let row = try query(executable: executable, timeout: timeout, onIdentity: onIdentity)
+            if retryTransport && row.transient == true {
+                Thread.sleep(forTimeInterval: 0.4)
+                return fetch(executable: executable, timeout: timeout, onIdentity: onIdentity)
+            }
+            return row
         } catch {
             // The old process and pipes have closed. Retry one read-only session
             // after a transport failure, never a sign-out, switch or parsing error.
             if retryTransport && error is Failure {
                 Thread.sleep(forTimeInterval: 0.4)
-                return fetch(executable: executable, timeout: timeout)
+                return fetch(executable: executable, timeout: timeout, onIdentity: onIdentity)
             }
             if case Failure.timeout = error {
                 return empty(L("Codex 查询超时，请稍后刷新。", "Codex timed out. Refresh later."))
@@ -94,7 +112,9 @@ enum CodexSource {
         }
     }
 
-    private static func query(executable: URL, timeout: TimeInterval) throws -> Reading {
+    private static func query(executable: URL, timeout: TimeInterval, onIdentity: (String?) -> Void) throws -> Reading {
+        var probed = false
+        defer { if !probed { onIdentity(nil) } }
         let process = Process(), input = Pipe(), output = Pipe()
         let done = DispatchSemaphore(value: 0)
         process.executableURL = executable
@@ -105,7 +125,7 @@ enum CodexSource {
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
         process.terminationHandler = { _ in done.signal() }
-        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+        var deadline = ProcessInfo.processInfo.systemUptime + timeout
         do { try process.run() } catch { return empty(L("无法启动 Codex，请检查安装。", "Codex failed to start. Check the installation.")) }
         let writer = input.fileHandleForWriting
         let pid = process.processIdentifier
@@ -168,8 +188,18 @@ enum CodexSource {
         try send(#"{"id":2,"method":"account/rateLimits/read"}"#)
         var identity: Account?
         var limits: Usage?
-        while identity == nil || limits == nil {
-            let (id, data) = try nextReply()
+        var failure: Reading?
+        while identity == nil || (limits == nil && failure == nil) {
+            let id: Int, data: Data
+            do {
+                (id, data) = try nextReply()
+            } catch Failure.timeout where identity != nil && pending.isEmpty {
+                // Limits stalled. Only allow a short, read-only identity
+                // confirmation. A late or partial limits reply fails closed.
+                failure = empty(L("Codex 查询超时，请稍后刷新。", "Codex timed out. Refresh later."))
+                deadline = ProcessInfo.processInfo.systemUptime + min(1.5, timeout)
+                break
+            }
             if id == 1 {
                 guard let current = try decoder.decode(Reply<Account>.self, from: data).result else {
                     throw Failure.broken
@@ -177,16 +207,45 @@ enum CodexSource {
                 guard let profile = current.account else { return empty(L("请先登录 Codex。", "Sign in to Codex.")) }
                 guard profile.type == "chatgpt" else { return empty(L("请用 ChatGPT 账号登录 Codex。", "Sign in to Codex with ChatGPT.")) }
                 identity = current
+                probed = true
+                if let team = current.workspaceRouting?.chatgptAccountId ?? limits?.accountId, !team.isEmpty,
+                   limits?.accountId == nil || limits?.accountId == team {
+                    onIdentity(identified(empty(""), current, usageID: team).owner)
+                } else {
+                    onIdentity(nil)
+                }
             } else if id == 2 {
                 limits = try decoder.decode(Reply<Usage>.self, from: data).result
-                if limits == nil { return empty(L("未能查询 Codex 额度，请检查登录和网络。", "Check your Codex sign-in and connection.")) }
+                if limits == nil {
+                    // Only classify explicit transport failures. Unknown RPC,
+                    // authentication and subscription errors must clear data.
+                    guard let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let error = reply["error"] as? [String: Any],
+                          let code = error["code"] as? Int, (-32099 ... -32000).contains(code) || code == -32603,
+                          let message = error["message"] as? String,
+                          ["request timed out", "connection timed out", "network is unreachable", "operation timed out"]
+                            .contains(message.lowercased()), error["data"] == nil else {
+                        return empty(L("未能查询 Codex 额度，请检查登录和网络。", "Check your Codex sign-in and connection."))
+                    }
+                    failure = empty(L("Codex 额度查询遇到网络问题，请稍后刷新。", "Codex network error. Refresh later."))
+                }
             }
         }
         try send(#"{"id":3,"method":"account/read","params":{"refreshToken":false}}"#)
         let (last, confirmation) = try nextReply()
-        guard last == 3, let identity, let limits,
+        guard last == 3, let identity,
               try decoder.decode(Reply<Account>.self, from: confirmation).result == identity
-        else { return empty(L("Codex 账号已变更，请刷新。", "Codex account changed. Refresh again."), accountChanged: true) }
+        else {
+            onIdentity(nil)
+            return empty(L("Codex 账号已变更，请刷新。", "Codex account changed. Refresh again."), accountChanged: true)
+        }
+        if var failure {
+            // A display name alone is insufficient to disambiguate workspaces.
+            guard let team = identity.workspaceRouting?.chatgptAccountId, !team.isEmpty else { return failure }
+            failure.transient = true
+            return identified(failure, identity, usageID: nil)
+        }
+        guard let limits else { throw Failure.broken }
         return reading(identity, limits)
     }
 

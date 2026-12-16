@@ -25,6 +25,29 @@ struct QuotaWindow: Codable, Equatable {
     let title: String
     let remaining: Double
     let reset: Date?
+    var minutes: Int? = nil
+
+    static func durationTitle(_ minutes: Int) -> String {
+        if minutes % 1440 == 0 { return L("\(minutes / 1440)天", "\(minutes / 1440)d") }
+        if minutes % 60 == 0 { return L("\(minutes / 60)小时", "\(minutes / 60)h") }
+        return L("\(minutes)分钟", "\(minutes)m")
+    }
+    var shortTitle: String {
+        if let minutes, minutes > 0 { return Self.durationTitle(minutes) }
+        // Original v2 snapshots stored the localized title alone.
+        switch title {
+        case "5 小时", "5h": return Self.durationTitle(300)
+        case "7 天", "7d": return Self.durationTitle(10080)
+        default: return title
+        }
+    }
+    fileprivate static func amount(_ n: Double) -> String {
+        guard n.isFinite, (0...100).contains(n) else { return "—" }
+        if n > 0 && n < 1 { return "<1%" }
+        if n > 99 && n < 100 { return ">99%" }
+        return "\(Int(n.rounded()))%"
+    }
+    var label: String { Self.amount(remaining) }
 }
 
 struct Reading: Codable, Equatable {
@@ -40,6 +63,9 @@ struct Reading: Codable, Equatable {
     var accountChanged: Bool? = nil
     enum Setup: String, Codable { case missingClient, reviewFolder }
     var setup: Setup? = nil
+    var missingWindow: Bool? = nil
+    var transient: Bool? = nil
+    var cached: Bool? = nil
 
     static func missingClient(_ name: String, _ message: String) -> Self {
         Reading(name: name, remaining: nil, observed: nil, reset: nil, period: "", note: message, setup: .missingClient)
@@ -53,18 +79,38 @@ struct Reading: Codable, Equatable {
         return Int(n.rounded())
     }
     var label: String {
-        if let p = percent { return "\(p)%" }
+        if let remaining, percent != nil { return QuotaWindow.amount(remaining) }
         if setup == .missingClient { return L("未安装","No CLI") }
         if setup == .reviewFolder { return L("待设置","Set up") }
         return observed == nil ? L("待同步", "Pending") : L("已过期", "Expired")
     }
+    var shortPeriod: String {
+        windows?.first { $0.title == period && $0.reset == reset }?.shortTitle ?? period
+    }
+    var hasMissingWindow: Bool { missingWindow == true }
     func validated(at date: Date) -> Self {
-        guard percent != nil else { return self }
+        guard remaining != nil || windows?.isEmpty == false else { return self }
         guard let seen = observed, seen <= date.addingTimeInterval(300),
-              reset.map({ $0 > date }) ?? true, date.timeIntervalSince(seen) < 1800 else {
+              date.timeIntervalSince(seen) < 1800 else {
             return Reading(name: name, remaining: nil, observed: observed, reset: reset, period: period, note: L("等待新额度记录。", "Waiting for fresh usage data."), account: account, owner: owner, accountChanged: accountChanged)
         }
-        return self
+        let valid = windows?.filter { w in
+            (0...100).contains(w.remaining) && (w.reset.map { $0 > date } ?? true)
+        }
+        let dropped = valid?.count != windows?.count
+        // A reset does not prove the new balance. Keep the other window visible
+        // in details, but never promote it to the main number on stale evidence.
+        if percent == nil || reset.map({ $0 <= date }) == true {
+            return Reading(name: name, remaining: nil, observed: seen, reset: reset, period: period,
+                           note: L("等待新额度记录。", "Waiting for fresh usage data."),
+                           account: account, owner: owner, windows: valid, accountChanged: accountChanged,
+                           missingWindow: dropped || hasMissingWindow)
+        }
+        guard dropped else { return self }
+        return Reading(name: name, remaining: remaining, observed: seen, reset: reset, period: period,
+                       note: L("部分周期已重置，等待新读数。", "A window reset. Waiting for fresh usage data."),
+                       account: account, owner: owner, windows: valid, accountChanged: accountChanged,
+                       missingWindow: true, cached: cached)
     }
 }
 
@@ -78,6 +124,9 @@ struct Snapshot: Codable, Equatable {
     var requested: Date? = nil
     var version: Int? = 2
     var language: String? = nil
+    var selection: [Int]? = nil
+    var targets: [Int]? = nil
+    var updateVersion: String? = nil
 
     func isPending(_ k:Int, at now: Date) -> Bool {
         guard let start = requested, now.timeIntervalSince(start) < 55 else { return false }

@@ -4,6 +4,10 @@ Follow this guide only when the user asks to install TideQuota. For a review or 
 
 仅在用户要求安装时操作。请在用户实际使用的 Mac 上运行。安装后需要用户确认系统提示，并在通知中心添加小组件。[中文使用说明](README.zh-CN.md#安装到通知中心)
 
+Stay within the user's request. Leave macOS prompts, sign-in, widget selection and notification permissions to the user. Do not choose **Update & restart**, replace an existing installation or change automatic checks without authorization for that action.
+
+只执行用户已授权的操作。系统提示、登录、选择小组件和通知权限由用户本人处理。没有相应授权时，不点“更新并重启”，不替换已安装的应用，不改自动检查设置。
+
 ## Install the release
 
 Use the logged-in user's account on **macOS 26+** (Apple silicon or Intel). No administrator access, Git, Xcode, package manager or provider credentials are needed. The installer targets `~/Applications/TideQuota.app` and also checks `/Applications`. It never replaces an existing app.
@@ -16,7 +20,7 @@ Use the logged-in user's account on **macOS 26+** (Apple silicon or Intel). No a
 (
   set -eu
   action=install
-  expected=28719d3f0f6d85fa2a76311aec010c9f910b845fab313bba78d81564d1b3b4d8
+  expected=ce55faba934c5f666d13263242a424fb4e6d47e35dfd3bc4c9c1cc45c7fd77aa
   work=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/TideQuota-agent.XXXXXXXX")
   trap '/bin/rm -f "$work/install.sh" && /bin/rmdir "$work"' EXIT
   /usr/bin/curl -q --fail --silent --show-error --location --retry 2 \
@@ -52,7 +56,13 @@ Each installer invocation prints one JSON object on stdout with `status`, `versi
 | 5 or 6 | `download_failed` or `verification_failed` | Retry a transient download error. Stop on a digest or signature failure. Never skip verification. |
 | 7 or 8 | `install_failed` or `launch_failed` | Report the message and run `--check` to see if a verified copy exists. |
 
-The installer checks the [v2.0.1 disk image](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.0.1) SHA-256, bundle IDs, versions and signed code hashes for both architectures of the app and widget. An existing verified 2.0.0 app is kept in place. Report its actual version and share the [updated PDF](Docs/TideQuota-Guide.pdf) without reinstalling. To use an existing official 2.0.1 download, add `--dmg "/absolute/path/to/file.dmg"` to the install or verify command only.
+The installer checks the [v2.1.0 disk image](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.0) SHA-256, bundle IDs, versions and signed code hashes for both architectures of the app and widget. To use an existing official 2.1.0 download, add `--dmg "/absolute/path/to/file.dmg"` to the install or verify command only.
+
+## Existing installations · 已有安装
+
+Report the version you actually verified. A 2.0.x installation needs a [one-time manual upgrade](README.md#updating-tidequota) before it can use in-app updates. Keep its medium widget. Do not bypass an installer conflict by copying over the app. From 2.1.0, the app checks GitHub Releases daily by default. Downloading an update requires a separate choice. Custom or read-only installations use the manual route.
+
+按实际核验的版本报告结果。2.0.x 用户需要先[手动升级一次](README.zh-CN.md#升级潮汐额度)，已有中号组件可以保留。安装器报告冲突时，不得直接覆盖旧版。从 2.1.0 起默认每天向 GitHub Releases 查询新版，下载更新仍需单独选择。定制版本或只读位置需手动升级。
 
 ## If macOS blocks first launch · 首次打开被拦截
 
@@ -65,7 +75,7 @@ Report **installed**, **opened** and **widget added** separately. `--launch` onl
 
 **给中文用户的说明**
 
-先核对提示原文和安装路径。分别说明是否已安装、是否已打开、是否已添加小组件。请求打开成功后，如果用户看到拦截提示，先暂停。已装有验证通过的 2.0.0 时，请保留应用、说明实际版本并提供[新版手册](Docs/TideQuota-Guide.pdf)。脚本自动校验安装包，手动安装请按[中文步骤](README.zh-CN.md#安装到通知中心)核验。
+先核对提示原文和安装路径。分别说明是否已安装、是否已打开、是否已添加小组件。请求打开成功后，如果用户看到拦截提示，先暂停。已装有验证通过的 2.0.x 时，请保留应用、说明实际版本并提供[新版手册](Docs/TideQuota-Guide.pdf)。脚本自动校验安装包，手动安装请按[中文步骤](README.zh-CN.md#安装到通知中心)核验。
 
 - **来源不明、校验失败、已损坏、将损坏电脑或检测到恶意软件**时，停止操作，保留拦截，不引导放行。
 - **只问是否打开从互联网下载的应用**时，由用户核对应用名称，确认信任后自行点“打开”。
@@ -75,5 +85,6 @@ Report **installed**, **opened** and **widget added** separately. `--launch` onl
 ## Finish with the user
 
 - Ask the user to open the app once, click the clock → **Edit Widgets** → **TideQuota** → **+** → **Done**. In Chinese, use “点右上角的时间 → 编辑小组件 → 搜索潮汐额度 → 点 ＋ → 完成”。
-- If the user asks to verify setup after opening the verified app, run `"$app/Contents/MacOS/TideQuota" --widget-status` with `app` set to the verified bundle path. Exit 0 means at least one medium widget is configured, 2 means none, 1 or 3 means unknown. This does not tell you which screen it is on.
+- For a small widget, add **TideQuota · Single**, then Control-click → **Edit Widget** and select the service. For medium, **Settings → Widgets** controls visibility and order. 小号选“潮汐额度 · 单项”，右键点“编辑小组件”固定一家服务。中号在“偏好设置 → 小组件”调整显示和顺序。
+- If the user asks to verify setup after opening the verified app, run `"$app/Contents/MacOS/TideQuota" --widget-status` with `app` set to the verified bundle path. Exit 0 means at least one supported widget is configured, 2 means none, 1 or 3 means unknown. Builds from 2.0.x count medium widgets only. This does not tell you which screen it is on.
 - One signed-in provider is enough. Let the user handle sign-in and any [Claude Code folder trust prompt](README.md#one-time-claude-code-setup). Never request credentials or access to Documents or Full Disk Access.
