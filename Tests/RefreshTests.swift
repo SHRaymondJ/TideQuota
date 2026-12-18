@@ -16,6 +16,12 @@ import Foundation
         timeout.owner = nil
         precondition(RefreshPolicy.merge(timeout,previous:good,at:t).remaining == nil)
         timeout.owner = good.owner
+        timeout.needsLogin = true
+        precondition(RefreshPolicy.merge(timeout,previous:good,at:t).percent == nil)
+        timeout.needsLogin = nil
+        timeout.unverified = true
+        precondition(RefreshPolicy.merge(timeout,previous:good,at:t).percent == nil)
+        timeout.unverified = nil
         timeout.transient = false
         precondition(RefreshPolicy.merge(timeout,previous:good,at:t).cached != true)
         good.windows = [QuotaWindow(title:"5h",remaining:55,reset:t.addingTimeInterval(15),minutes:300),
@@ -28,6 +34,10 @@ import Foundation
         precondition(RefreshPolicy.interval(setting:0,lastUse:t,failures:0,now:next) == 120)
         precondition(RefreshPolicy.interval(setting:0,lastUse:t,failures:0,now:t.addingTimeInterval(5000)) == 600)
         precondition(RefreshPolicy.interval(setting:120,lastUse:t,failures:15,now:next) == 900)
+        precondition(RefreshPolicy.interval(setting:600,lastUse:t,failures:1,now:next,recovering:true) == 24)
+        precondition(RefreshPolicy.interval(setting:600,lastUse:t,failures:2,now:next,recovering:true) == 120)
+        precondition(RefreshPolicy.interval(setting:600,lastUse:t,failures:3,now:next,recovering:true) == 900)
+        precondition(RefreshPolicy.interval(setting:600,lastUse:t,failures:1,now:next) == 900)
         precondition(RefreshPolicy.providers([-1,2,2,77,0]) == [2,0])
         precondition(RefreshPolicy.providers([]) == [0,1,2])
         let url = URL(string:"app.tidequota.mac://refresh?provider=1")!

@@ -7,7 +7,11 @@ enum RefreshPolicy {
         return safe.isEmpty ? Array(Snapshot.names.indices) : safe
     }
 
-    static func interval(setting: Int, lastUse: Date, failures: Int, now: Date) -> TimeInterval {
+    static func interval(setting: Int, lastUse: Date, failures: Int, now: Date, recovering: Bool = false) -> TimeInterval {
+        // Give a short interruption two chances to recover, then back off
+        // normally. Explicit sign-outs and configuration errors don't retry fast.
+        if recovering && failures == 1 { return 24 }
+        if recovering && failures == 2 { return 120 }
         let base: TimeInterval
         if [120,300,600].contains(setting) {
             base = Double(setting)
@@ -28,7 +32,7 @@ enum RefreshPolicy {
     static func merge(_ incoming: Reading, previous: Reading, at now: Date) -> Reading {
         let prior = previous.validated(at:now)
         guard incoming.transient == true, incoming.remaining == nil, incoming.accountChanged != true,
-              incoming.setup == nil, incoming.name == prior.name,
+              incoming.setup == nil, incoming.needsLogin != true, incoming.unverified != true, incoming.name == prior.name,
               let owner = incoming.owner, !owner.isEmpty, owner == prior.owner,
               prior.percent != nil, !prior.hasMissingWindow else { return incoming.validated(at:now) }
         var copy = prior

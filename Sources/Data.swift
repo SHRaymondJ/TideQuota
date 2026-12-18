@@ -103,6 +103,10 @@ struct Reading: Codable, Equatable {
     var missingWindow: Bool? = nil
     var transient: Bool? = nil
     var cached: Bool? = nil
+    var needsLogin: Bool? = nil
+    // Retry an unverified account without ever authorizing cached usage.
+    var unverified: Bool? = nil
+    var shouldRetry: Bool { unverified == true || transient == true }
 
     static func missingClient(_ name: String, _ message: String) -> Self {
         Reading(name: name, remaining: nil, observed: nil, reset: nil, period: "", note: message, setup: .missingClient)
@@ -119,6 +123,8 @@ struct Reading: Codable, Equatable {
         if let remaining, percent != nil { return QuotaWindow.amount(remaining) }
         if setup == .missingClient { return L("未安装","No CLI") }
         if setup == .reviewFolder { return L("待设置","Set up") }
+        if needsLogin == true { return L("请登录","Sign in") }
+        if shouldRetry { return L("待重试","Retry") }
         return observed == nil ? L("待同步", "Pending") : L("已过期", "Expired")
     }
     var shortPeriod: String {

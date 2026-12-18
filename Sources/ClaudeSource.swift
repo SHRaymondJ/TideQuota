@@ -35,20 +35,33 @@ enum ClaudeSource {
     private static var executable: URL? { Tools.find("claude", extra: ["~/.claude/local/claude"]) }
 
     // Only retain a redacted label and an opaque account + organization key.
-    private static func account(_ cli: URL, in directory: URL) -> Account? {
-        guard let json = QuotaCommand.invoke(cli, ["--safe-mode", "auth", "status", "--json"],
-                                            folder: directory, timeout: 5),
-              let status = try? JSONDecoder().decode(Status.self, from: json),
-              status.loggedIn, status.authMethod == "claude.ai",
+    private enum Probe {
+        case verified(Account), signedOut, unsupported, unknown
+        var account: Account? {
+            if case let .verified(account) = self { return account }
+            return nil
+        }
+    }
+
+    private static func probe(_ cli: URL, in directory: URL) -> Probe {
+        var signedOut = false
+        let json = QuotaCommand.invoke(cli, ["--safe-mode", "auth", "status", "--json"],
+                                      folder: directory, timeout: 5, onExit: { code, bytes in
+            signedOut = code == 1 && (try? JSONDecoder().decode(Status.self, from: bytes))?.loggedIn == false
+        })
+        guard let json, let status = try? JSONDecoder().decode(Status.self, from: json)
+        else { return signedOut ? .signedOut : .unknown }
+        guard status.loggedIn else { return .signedOut }
+        guard status.authMethod == "claude.ai",
               let email = status.email?.trimmingCharacters(in: .whitespacesAndNewlines),
-              email.contains("@") else { return nil }
-        return Account(key: Identity.key("claude|" + email.lowercased() + "|" + (status.orgId ?? "")),
-                       label: Identity.mask(email))
+              email.contains("@") else { return .unsupported }
+        return .verified(Account(key: Identity.key("claude|" + email.lowercased() + "|" + (status.orgId ?? "")),
+                                 label: Identity.mask(email)))
     }
 
     static func currentKey() -> String? {
         guard let cli = executable, let directory = workspace else { return nil }
-        return account(cli, in: directory)?.key
+        return probe(cli, in: directory).account?.key
     }
 
     static func fetch(onIdentity: (String?) -> Void = { _ in }) -> Reading {
@@ -68,13 +81,30 @@ enum ClaudeSource {
             onIdentity(nil)
             return missing(L("无法创建独立的额度查询目录。", "Cannot create the dedicated quota folder."))
         }
-        let initial = account(cli, in: directory)
-        onIdentity(initial?.key)
-        guard let before = initial else {
-            return missing(L("未识别 Claude Code 订阅账号，请检查登录状态。", "Check your Claude Code subscription sign-in."))
+        func unavailable(_ status: Probe) -> Reading {
+            switch status {
+            case .signedOut:
+                var row = missing(L("在 Claude Code 输入 /login，登录后将自动刷新。", "Run /login in Claude Code. Usage will refresh automatically."))
+                row.needsLogin = true
+                return row
+            case .unknown:
+                var row = missing(L("暂时无法确认 Claude 账号，将自动重试。", "Can't verify Claude yet. Retrying automatically."))
+                row.unverified = true
+                return row
+            case .unsupported, .verified:
+                return missing(L("请在 Claude Code 使用 Claude 订阅账号。", "Use a Claude subscription in Claude Code."))
+            }
         }
+        let initial = probe(cli, in: directory)
+        onIdentity(initial.account?.key)
+        guard let before = initial.account else { return unavailable(initial) }
         let result = usage(cli, in: directory)
-        guard let after = account(cli, in: directory), before.key == after.key else {
+        let final = probe(cli, in: directory)
+        guard let after = final.account else {
+            onIdentity(nil)
+            return unavailable(final)
+        }
+        guard before.key == after.key else {
             onIdentity(nil)
             return missing(L("账号已变化，请重新刷新。", "Account changed. Refresh again."), accountChanged: true)
         }

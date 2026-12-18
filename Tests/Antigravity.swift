@@ -43,8 +43,10 @@ struct Verify {
         for bad in [err,Data(),nil] as [Data?] {
             let (missing,updates) = run([bad],usage)
             precondition(missing.owner == nil && missing.percent == nil && updates == [nil])
+            precondition(missing.unverified == true && missing.transient != true && missing.cached != true)
             let (failed,events) = run([a,bad],usage)
             precondition(failed.owner == nil && failed.percent == nil && events == [ok.owner,nil])
+            precondition(failed.unverified == true && failed.transient != true && failed.cached != true)
             let (invalid,_) = run([a],bad)
             precondition(invalid.percent == nil)
         }

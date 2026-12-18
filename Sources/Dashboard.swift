@@ -76,6 +76,13 @@ private struct ProviderRow: View {
         let tone = tones[index]
         let windows = row.windows ?? []
         let last = row.observed?.localStamp() ?? ""
+        let status: String = {
+            if busy { return L("正在同步","Syncing") }
+            if row.cached == true { return L("上次 ","Last ") + last }
+            if row.needsLogin == true || row.shouldRetry { return row.label }
+            if row.observed != nil && row.percent == nil { return L("已过期","Expired") }
+            return last.isEmpty ? L("待连接","Not ready") : L(last+" 更新","Updated "+last)
+        }()
         HStack(spacing:19) {
             ZStack {
                 Image(decorative:Lens.image(index,percent:row.percent),scale:3)
@@ -97,7 +104,7 @@ private struct ProviderRow: View {
                     Text(row.name).font(.system(size:17.5,weight:.semibold))
                     if index == 2 { Text("Gemini").font(.system(size:11,weight:.medium)).foregroundStyle(tone) }
                     Spacer(minLength:3)
-                    Text(busy ? L("正在同步","Syncing") : row.cached == true ? L("上次 ","Last ")+last : row.observed != nil && row.percent == nil ? L("已过期","Expired") : (last.isEmpty ? L("待连接","Not ready"):L(last+" 更新","Updated "+last)))
+                    Text(status)
                         .font(.system(size:11.5,weight:.regular)).monospacedDigit().foregroundStyle(busy ? tone:muted)
                     Button { store.refresh(true,only:index) } label: {
                         Image(systemName:"arrow.clockwise").frame(width:24,height:24).contentShape(Rectangle())
@@ -107,6 +114,9 @@ private struct ProviderRow: View {
                 if row.cached == true {
                     Text(L("本次未连上，显示上次读数","Offline · Showing last known quota"))
                         .foregroundStyle(.orange).font(.system(size:12))
+                } else if row.needsLogin == true {
+                    Text(L("Claude Code 当前未登录","Signed out of Claude Code"))
+                        .foregroundStyle(muted).font(.system(size:12))
                 } else if row.setup != nil {
                     Text(row.setup == .missingClient ? L("未找到客户端 · 可选","Client not found · Optional") : L("首次使用 · 独立目录","First use · Dedicated folder"))
                         .foregroundStyle(muted).font(.system(size:12))
@@ -135,7 +145,18 @@ private struct ProviderRow: View {
                         }
                     }.padding(.vertical,7).accessibilityHidden(true)
                 } else {
-                    if row.setup == .reviewFolder {
+                    if row.needsLogin == true && index == 1 {
+                        VStack(alignment:.leading,spacing:3) {
+                            Button {
+                                let board = NSPasteboard.general
+                                board.clearContents()
+                                copied = board.setString("claude auth login --claudeai", forType:.string)
+                            } label: {
+                                Label(copied ? L("已复制，粘贴到终端运行","Copied · Run in Terminal") : L("复制终端登录命令","Copy login command"),systemImage:copied ? "checkmark" : "doc.on.doc")
+                            }.foregroundStyle(mint).buttonStyle(.plain).font(.system(size:12,weight:.semibold))
+                            Text(row.note).font(.system(size:11.5)).foregroundStyle(pearl).lineLimit(1).minimumScaleFactor(0.83)
+                        }.frame(height:38,alignment:.center)
+                    } else if row.setup == .reviewFolder {
                         VStack(alignment:.leading,spacing:3) {
                             HStack(spacing:14) {
                                 Button {

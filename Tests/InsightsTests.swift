@@ -91,6 +91,11 @@ enum Test {
         state.reconcile(switched)
         precondition(state.trend(new, at: time(5)).isEmpty)
         precondition(state.trend(other, at: time(5)).count == 1)
+        var inconclusive = Reading.unavailable("Claude")
+        inconclusive.unverified = true
+        precondition(state.record(inconclusive, at:time(5), threshold:20).isEmpty)
+        precondition(state.trend(inconclusive, at:time(5)).isEmpty)
+        precondition(state.trend(other, at:time(5)).count == 1)
         state.reconcile(.unavailable("Claude"))
         precondition(state.trend(other, at: time(5)).isEmpty)
         var unknown = reading(6, 0)

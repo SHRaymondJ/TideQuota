@@ -130,7 +130,9 @@ final class Store: ObservableObject {
                 DispatchQueue.main.async { [weak self] in
                     guard let self else { return }
                     self.checkingClaude = false
-                    if self.generation[1] == epoch && previous != current { self.invalidate(1) }
+                    if self.generation[1] == epoch && previous != current {
+                        self.recheckIdentity(1, current: current)
+                    }
                 }
             }
         }
@@ -144,13 +146,25 @@ final class Store: ObservableObject {
                 DispatchQueue.main.async { [weak self] in
                     guard let self else { return }
                     self.checkingGravity = false
-                    if self.generation[2] == epoch && current != previous { self.invalidate(2) }
+                    if self.generation[2] == epoch && current != previous {
+                        self.recheckIdentity(2, current: current)
+                    }
                 }
             }
         }
         refresh(false)
         if value.rows.contains(where: { $0.observed != nil }) { objectWillChange.send() }
     }
+    private func recheckIdentity(_ i: Int, current: String?) {
+        if current == nil || value.rows[i].unverified == true {
+            // Recheck before treating a single failed probe as an account
+            // switch. refresh hides the previous reading immediately.
+            refresh(true, only: i)
+        } else {
+            invalidate(i)
+        }
+    }
+
     private func forget(_ i:Int) {
         value.rows[i] = .unavailable(Snapshot.names[i])
         insights.clear(Snapshot.names[i])
@@ -196,7 +210,8 @@ final class Store: ObservableObject {
         let targets = Snapshot.names.indices.filter { i in
             guard (only == nil || only == i), !running.contains(i) else { return false }
             if force { return now.timeIntervalSince(lastStart[i]) > 1 || value.rows[i].owner == nil }
-            let seconds = RefreshPolicy.interval(setting:interval,lastUse:lastUse,failures:failures[i],now:now)
+            let recovering = value.rows[i].shouldRetry || value.rows[i].cached == true
+            let seconds = RefreshPolicy.interval(setting:interval,lastUse:lastUse,failures:failures[i],now:now,recovering:recovering)
             return RefreshPolicy.due(value.rows[i],last:lastStart[i],interval:seconds,now:now,pendingReset:dueAt[i])
         }
         guard !targets.isEmpty else { return }
@@ -262,11 +277,12 @@ final class Store: ObservableObject {
         rechecked.remove(i)
         let now = Date()
         let old = value.rows[i]
-        if old.owner != nil && row.owner != old.owner { forget(i) }
+        if old.owner != nil && row.owner != old.owner && row.unverified != true { forget(i) }
         let result = RefreshPolicy.merge(row,previous:old,at:now)
         value.rows[i] = result
         dueAt[i] = ((result.windows?.compactMap(\.reset) ?? [])+[result.reset].compactMap { $0 }).filter { $0 > now }.min()
         failures[i] = row.percent == nil ? min(failures[i]+1,3) : 0
+        if row.shouldRetry { lastStart[i] = now }
         record(result,now:now)
         persist(immediate:running.isEmpty)
     }

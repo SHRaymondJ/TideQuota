@@ -6,6 +6,12 @@ test "$1" = --safe-mode
 mode="$(cat "$state/mode")"
 if test "${2:-}" = auth; then
     test "$3 $4" = 'status --json'
+    if test "$mode" = expired || { test "$mode" = expiresDuring && test -f "$state/wasSignedIn"; }; then
+        echo '{"loggedIn":false,"authMethod":"none","loginExpiresAt":null}'
+        exit 1
+    fi
+    if test "$mode" = brokenStatus; then echo 'not json'; exit 1; fi
+    if test "$mode" = failedIdentity; then echo '{"loggedIn":true,"authMethod":"claude.ai","email":"fake@example.invalid"}'; exit 1; fi
     if test "$mode" = loggedout; then echo '{"loggedIn":false}'; exit; fi
     if test "$mode" = apikey; then echo '{"loggedIn":true,"authMethod":"api_key","email":"fake@example.invalid"}'; exit; fi
     org=team-a
@@ -36,4 +42,5 @@ read -r
 test -z "$REPLY"
 if test "$mode" = slow; then sleep 8; fi
 if test "$mode" = changed; then touch "$state/switched";fi
+if test "$mode" = expiresDuring; then touch "$state/wasSignedIn";fi
 printf 'Current session 75%% used Resets 2am (America/New_York) Current week (all models) 19%% used Resets Dec 19 at 4am (America/New_York)'

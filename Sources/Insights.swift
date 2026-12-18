@@ -35,6 +35,10 @@ struct QuotaInsights: Codable {
 
     mutating func reconcile(_ reading: Reading) {
         guard let previous = history[reading.name] else { return }
+        // An inconclusive probe hides the trend (owner mismatch) but should
+        // not erase it. A definitive logout or different account still does.
+        if reading.owner == nil && reading.unverified == true && reading.accountChanged != true &&
+            reading.setup == nil && reading.needsLogin != true && reading.remaining == nil { return }
         if reading.accountChanged == true || previous.owner != Self.owner(reading)
             || (reading.percent == nil && reading.cached != true && reading.transient != true) {
             clear(reading.name)

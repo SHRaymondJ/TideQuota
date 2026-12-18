@@ -52,13 +52,19 @@ enum GravitySource {
 
     static func fetch(onIdentity: (String?) -> Void, timedOut: () -> Bool = { false },
                       invoke: ([String]) -> Data?) -> Reading {
+        func unverified() -> Reading {
+            // A failed status command can indicate a network problem. Keep
+            // the old balance hidden until both account checks succeed.
+            var row = unavailable(L("暂时无法确认账号，将自动重试。仍失败请检查 agy login --status。",
+                                    "Retrying account check. If it persists, run agy login --status."))
+            row.unverified = true
+            return row
+        }
         // agy usage does not identify its owner. A concurrent first probe
         // could finish after the usage call and identify a different account.
         let initial = Account(invoke(statusArgs))
         onIdentity(initial?.key)
-        guard let initial else {
-            return unavailable(L("无法确认账号，请用 agy login --status 检查登录状态。", "Run agy login --status to verify your account."))
-        }
+        guard let initial else { return unverified() }
         var reading: Reading
         if let payload = invoke(["usage", "--json"]) {
             guard let response = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
@@ -74,11 +80,13 @@ enum GravitySource {
             reading = unavailable(L("Gemini 额度查询超时，请稍后刷新。", "Gemini usage timed out. Refresh later."))
             reading.transient = true
         } else {
-            return unavailable(L("暂未取得 Gemini 额度，请检查登录和网络。", "Gemini quota unavailable. Check sign-in and connectivity."))
+            var row = unavailable(L("暂未取得 Gemini 额度，将自动重试。", "Gemini quota unavailable. Retrying automatically."))
+            row.unverified = true
+            return row
         }
         guard let final = Account(invoke(statusArgs)) else {
             onIdentity(nil)
-            return unavailable(L("未能复核当前账号，请重新刷新。", "Could not verify the account. Refresh again."))
+            return unverified()
         }
         guard final.key == initial.key else {
             onIdentity(final.key)

@@ -32,7 +32,7 @@ func unit() throws {
     precondition(ClaudeSource.parse(ambiguous, now: now) == nil)
     precondition(ClaudeSource.fetch(using: nil).setup == .missingClient)
     precondition(ClaudeSource.workspace?.lastPathComponent == "Claude")
-    for mode in ["normal", "slow", "blocked", "loggedout", "apikey", "partial", "changed", "stalled"] {
+    for mode in ["normal", "slow", "blocked", "loggedout", "expired", "expiresDuring", "brokenStatus", "failedIdentity", "apikey", "partial", "changed", "stalled"] {
         try mode.write(to: root.appendingPathComponent("mode"), atomically: true, encoding: .utf8)
         let start=Date()
         let r = ClaudeSource.fetch(using: fake)
@@ -46,6 +46,13 @@ func unit() throws {
         }
         precondition(!mark("wrong-directory"))
         if mode == "blocked" { precondition(r.setup == .reviewFolder) }
+        if ["loggedout", "expired", "expiresDuring"].contains(mode) {
+            precondition(r.needsLogin == true && r.owner == nil && r.transient != true)
+            precondition(r.note.contains("/login") && r.label == L("请登录","Sign in"))
+        } else { precondition(r.needsLogin != true) }
+        if ["failedIdentity","brokenStatus"].contains(mode) {
+            precondition(r.unverified == true && r.transient != true && r.owner == nil)
+        }
         if mode == "changed" { precondition(r.owner == nil && mark("switched")) }
         if mode == "stalled" { precondition(elapsed < 9) }
     }

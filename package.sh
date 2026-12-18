@@ -4,7 +4,7 @@
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")"
-release=2.1.2
+release=2.1.3
 name="TideQuota-$release-macOS.dmg"
 out=$(cd .. && pwd -P)
 app=build/Derived/Build/Products/Release/TideQuota.app

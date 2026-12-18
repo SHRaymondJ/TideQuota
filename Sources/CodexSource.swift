@@ -106,7 +106,9 @@ enum CodexSource {
                 return fetch(executable: executable, timeout: timeout, onIdentity: onIdentity)
             }
             if case Failure.timeout = error {
-                return empty(L("Codex 查询超时，请稍后刷新。", "Codex timed out. Refresh later."))
+                var row = empty(L("Codex 查询超时，将自动重试。", "Codex timed out. Retrying automatically."))
+                row.unverified = true
+                return row
             }
             return empty(L("请检查 Codex 登录和网络后重试。", "Check Codex sign-in and connectivity, then retry."))
         }
@@ -223,11 +225,12 @@ enum CodexSource {
                           let error = reply["error"] as? [String: Any],
                           let code = error["code"] as? Int, (-32099 ... -32000).contains(code) || code == -32603,
                           let message = error["message"] as? String,
-                          ["request timed out", "connection timed out", "network is unreachable", "operation timed out"]
+                          ["request timed out", "connection timed out", "network is unreachable", "operation timed out",
+                           "failed to fetch codex rate limits: error sending request for url (https://chatgpt.com/backend-api/wham/usage)"]
                             .contains(message.lowercased()), error["data"] == nil else {
                         return empty(L("未能查询 Codex 额度，请检查登录和网络。", "Check your Codex sign-in and connection."))
                     }
-                    failure = empty(L("Codex 额度查询遇到网络问题，请稍后刷新。", "Codex network error. Refresh later."))
+                    failure = empty(L("Codex 暂时连不上，将自动重试。", "Codex is offline. Retrying automatically."))
                 }
             }
         }
@@ -241,7 +244,10 @@ enum CodexSource {
         }
         if var failure {
             // A display name alone is insufficient to disambiguate workspaces.
-            guard let team = identity.workspaceRouting?.chatgptAccountId, !team.isEmpty else { return failure }
+            guard let team = identity.workspaceRouting?.chatgptAccountId, !team.isEmpty else {
+                failure.unverified = true
+                return failure
+            }
             failure.transient = true
             return identified(failure, identity, usageID: nil)
         }

@@ -2,6 +2,13 @@
 
 [English overview](README.md) · [中文首页](README.zh-CN.md)
 
+## v2.1.3
+
+[Release notes · 版本说明](Docs/v2.1.3.md)
+
+- Recover faster after brief outages with short retries (24 seconds, then 2 minutes) before backing off. Separate transient network drops and unverified identity probes from sign-outs, keep cached readings only when the account identity matches, preserve prior 24-hour trends across inconclusive checks, and show a copyable `claude auth login --claudeai` action when Claude Code sign-in expires.
+- 短暂断网或账号核验未果后，会按 24 秒、2 分钟的节奏更快自动重试，再进入常规退避。区分网络波动与退出登录：未确认身份时绝不沿用旧额度也不清空既有 24 小时趋势，仅在确认同一账号时保留带时间的缓存；Claude Code 登录过期时直接提示，并提供一键复制登录命令。
+
 ## v2.1.2
 
 [Release notes · 版本说明](Docs/v2.1.2.md)

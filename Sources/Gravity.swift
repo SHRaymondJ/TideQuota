@@ -2,6 +2,7 @@ import Foundation
 
 enum QuotaCommand {
     static func invoke(_ url: URL, _ args: [String], folder: URL, timeout: TimeInterval,
+                       onExit: (Int32, Data) -> Void = { _,_ in },
                        onTimeout: () -> Void = {}) -> Data? {
         let process = Process(), pipe = Pipe()
         process.executableURL = url
@@ -35,7 +36,14 @@ enum QuotaCommand {
                     Thread.sleep(forTimeInterval:0.01)
                 }
                 if process.isRunning && result.isEmpty { onTimeout() }
-                return !process.isRunning && process.terminationStatus == 0 ? result : nil
+                guard !process.isRunning, process.terminationReason == .exit else { return nil }
+                guard process.terminationStatus == 0 else {
+                    // Some status commands report signed-out JSON with exit 1.
+                    // A failed command's stdout can never become a quota reading.
+                    onExit(process.terminationStatus, result)
+                    return nil
+                }
+                return result
             }
             if bytes < 0 {
                 if errno == EAGAIN || errno == EINTR { continue }

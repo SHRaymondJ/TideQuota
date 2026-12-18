@@ -15,18 +15,21 @@ enum Test {
             return
         }
         let tool = URL(fileURLWithPath:CommandLine.arguments[0])
-        for mode in ["ok","retryOnce","secondary","expired","over","flat","switch","mismatch","wrongBucket","timeout","exitEarly","exitInit","signedOut","apiKey","malformed","unknown","noUser","overflow"] {
+        for mode in ["ok","retryOnce","offline","offlineSwitch","offlineRetry","authError","secondary","expired","over","flat","switch","mismatch","wrongBucket","timeout","exitEarly","exitInit","signedOut","apiKey","malformed","unknown","noUser","overflow"] {
             setenv("TIDE_CASE",mode,1)
             let start=Date()
-            let r=CodexSource.fetch(executable:tool,timeout:0.7,retryTransport:mode=="retryOnce")
+            let r=CodexSource.fetch(executable:tool,timeout:0.7,retryTransport:mode=="retryOnce" || mode=="offlineRetry")
             let elapsed=Date().timeIntervalSince(start)
             print("Codex",mode,Int(elapsed * 1000),"ms")
             precondition(elapsed < 3, "Codex stalled: \(mode)")
             switch mode {
-            case "ok","flat","retryOnce":
+            case "ok","flat","retryOnce","offlineRetry":
                 precondition(r.percent == 27 && r.period == L("7 天","7d") && r.owner != nil)
                 precondition(r.account == Identity.mask("fixture@example.invalid"))
             case "secondary": precondition(r.percent == 50 && r.period == L("5 小时","5h"))
+            case "offline": precondition(r.transient == true && r.owner != nil && r.percent == nil)
+            case "offlineSwitch": precondition(r.owner == nil && r.accountChanged == true && r.percent == nil)
+            case "authError": precondition(r.transient != true && r.owner == nil && r.percent == nil)
             case "timeout": precondition(r.percent == nil && r.note.contains(L("超时","timed out")))
             default: precondition(r.percent == nil)
             }
@@ -77,10 +80,17 @@ enum Test {
                 var result:[String:Any]=["accountId":mode=="mismatch" ? "fakeID2" : "fakeID","rateLimits":windows]
                 if mode != "flat" {result["rateLimitsByLimitId"]=[mode=="wrongBucket" ? "other" : "codex":windows]}
                 emit(["method":"account/updated","params":["status":"fake"]])
-                emit(["id":2,"result":result])
+                let marker = URL(fileURLWithPath:CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent("network-retry")
+                if mode=="offline" || mode=="offlineSwitch" || mode=="authError" || (mode=="offlineRetry" && !FileManager.default.fileExists(atPath:marker.path)) {
+                    if mode=="offlineRetry" { try! Data().write(to:marker) }
+                    let message = mode=="authError" ? "failed to fetch codex rate limits: 401 unauthorized" : "failed to fetch codex rate limits: error sending request for url (https://chatgpt.com/backend-api/wham/usage)"
+                    emit(["id":2,"error":["code":-32603,"message":message]])
+                } else {
+                    emit(["id":2,"result":result])
+                }
             }
             if id==2 || id==3 {
-                var details: [String:Any]=["account":["type":mode=="apiKey" ? "apiKey":"chatgpt","email":"fixture@example.invalid"],"userId": mode=="switch" && id==3 ? "fakeID2":"fakeID", "workspaceRouting":["chatgptAccountId":"fakeID"]]
+                var details: [String:Any]=["account":["type":mode=="apiKey" ? "apiKey":"chatgpt","email":"fixture@example.invalid"],"userId": (mode=="switch" || mode=="offlineSwitch") && id==3 ? "fakeID2":"fakeID", "workspaceRouting":["chatgptAccountId":"fakeID"]]
                 if mode=="signedOut" { details["account"]=NSNull() }
                 if mode=="noUser" {details["account"]=["type":"chatgpt"];details["userId"]=NSNull()}
                 if mode=="unknown" {details["account"]=["type":"other"]}
