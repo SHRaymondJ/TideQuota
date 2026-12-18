@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-CN.md) · [Bilingual guide (PDF)](Docs/TideQuota-Guide.pdf) · [What’s new](CHANGELOG.md)
 
-[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.2/TideQuota-2.1.2-macOS.dmg) · [Blocked on first launch?](#if-macos-blocks-the-first-launch) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
+[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.3/TideQuota-2.1.3-macOS.dmg) · [Blocked on first launch?](#if-macos-blocks-the-first-launch) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
 
 **Install with an AI agent** · [Agent instructions](AGENTS.md) · [Review the installer](install.sh)
 
@@ -34,10 +34,10 @@ Each orb shows the **lowest remaining percentage** across the provider’s repor
 
 Requires **macOS 26 or later**. The Universal build includes Apple silicon and Intel. Hardware testing has been on Apple silicon only.
 
-1. Get the DMG and its [checksum file](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.2/TideQuota-2.1.2-macOS.dmg.sha256) from the [2.1.2 release](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.2). Keep them together. In Terminal, run this command in that folder. Continue only if the image name is followed by `OK`. The official agent installer checks the image automatically.
+1. Get the DMG and its [checksum file](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.3/TideQuota-2.1.3-macOS.dmg.sha256) from the [2.1.3 release](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.3). Keep them together. In Terminal, run this command in that folder. Continue only if the image name is followed by `OK`. The official agent installer checks the image automatically.
 
    ```sh
-   shasum -a 256 -c TideQuota-2.1.2-macOS.dmg.sha256
+   shasum -a 256 -c TideQuota-2.1.3-macOS.dmg.sha256
    ```
 
 2. Open the DMG, drag **TideQuota** to **Applications**, then open the installed copy. If an agent installed it, use the path it reported, usually `~/Applications/TideQuota.app`. For warnings, see [If macOS blocks the first launch](#if-macos-blocks-the-first-launch).
