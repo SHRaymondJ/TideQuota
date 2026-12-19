@@ -4,7 +4,7 @@
 
 [English](README.md) · [中英双语使用手册（PDF）](Docs/TideQuota-Guide.pdf) · [更新记录](CHANGELOG.md)
 
-[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.3/TideQuota-2.1.3-macOS.dmg) · [首次打开被拦截](#首次打开被拦截) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
+[下载 macOS 安装包](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.4/TideQuota-2.1.4-macOS.dmg) · [首次打开被拦截](#首次打开被拦截) · [所有版本](https://github.com/SHRaymondJ/TideQuota/releases)
 
 **让 AI 助手帮你安装** · [给 Agent 的安装说明](AGENTS.md) · [查看安装脚本](install.sh)
 
@@ -34,10 +34,10 @@
 
 需要 **macOS 26 或更高版本**。通用安装包包含 Apple 芯片和 Intel 两种架构，目前只在 Apple 芯片 Mac 上做过实机测试。
 
-1. 从 [2.1.3 发布页](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.3) 下载 DMG 和同名的 [校验文件](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.3/TideQuota-2.1.3-macOS.dmg.sha256)。把两个文件放在同一文件夹，在该目录打开终端，运行下面的命令。看到文件名后显示 `OK` 再继续。使用官方 Agent 安装脚本时，这一步会自动完成。
+1. 从 [2.1.4 发布页](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.4) 下载 DMG 和同名的 [校验文件](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.4/TideQuota-2.1.4-macOS.dmg.sha256)。把两个文件放在同一文件夹，在该目录打开终端，运行下面的命令。看到文件名后显示 `OK` 再继续。使用官方 Agent 安装脚本时，这一步会自动完成。
 
    ```sh
-   shasum -a 256 -c TideQuota-2.1.3-macOS.dmg.sha256
+   shasum -a 256 -c TideQuota-2.1.4-macOS.dmg.sha256
    ```
 
 2. 打开 DMG，把**潮汐额度**拖入“应用程序”，再从那里打开。若由 Agent 安装，请打开它报告的位置，通常是 `~/Applications/TideQuota.app`。遇到警告时，先看[首次打开被拦截](#首次打开被拦截)。
@@ -95,7 +95,7 @@
 
 - 新安装默认用**智能**刷新。刚查看或刷新过额度时约每 2 分钟查一次，空闲 10 分钟后改为每 5 分钟，空闲一小时后改为每 10 分钟。也可在**偏好设置 → 通用**里固定为 2、5 或 10 分钟。某家服务接连失败时，应用会放慢对它的重试。谁先返回就先显示谁。
 - 账号检查另有频率。Codex 约每 12 秒检查一次本机登录文件有没有变化。Claude 约每 45 秒、Antigravity 约每 105 秒检查一次登录状态。刚切号时，先确认命令行也切到了新账号，再点**全部刷新**。
-- 发现切号后，应用会清空该服务的旧读数和历史。临时查询失败时，只有确认账号一致，才可能显示标有**缓存**和原读取时间的旧数据。决定水球读数的周期重置，或读数满 30 分钟，水球就会过期。其他仍然有效的周期可以继续查看。macOS 负责调度小组件更新，所以通知中心的数字可能比详情窗口晚一些。
+- 发现切号后，应用会清空该服务的旧读数和历史。临时查询失败时，只有确认账号一致，才可能显示标有**缓存**和原读取时间的旧数据。决定水球读数的额度周期重置，或读数满 30 分钟，水球会显示「待更新」。其他仍然有效的周期可以继续查看。macOS 负责调度小组件更新，所以通知中心的数字可能比详情窗口晚一些。
 - 关闭详情窗口后仍会后台同步。点**退出应用**才会暂停。偏好设置里可选择登录 Mac 时启动、额外显示桌面卡片、隐藏账号标识，以及使用中文、英文或跟随系统语言。
 
 ## 趋势与通知

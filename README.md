@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-CN.md) · [Bilingual guide (PDF)](Docs/TideQuota-Guide.pdf) · [What’s new](CHANGELOG.md)
 
-[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.3/TideQuota-2.1.3-macOS.dmg) · [Blocked on first launch?](#if-macos-blocks-the-first-launch) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
+[Download for macOS](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.4/TideQuota-2.1.4-macOS.dmg) · [Blocked on first launch?](#if-macos-blocks-the-first-launch) · [Releases](https://github.com/SHRaymondJ/TideQuota/releases)
 
 **Install with an AI agent** · [Agent instructions](AGENTS.md) · [Review the installer](install.sh)
 
@@ -34,10 +34,10 @@ Each orb shows the **lowest remaining percentage** across the provider’s repor
 
 Requires **macOS 26 or later**. The Universal build includes Apple silicon and Intel. Hardware testing has been on Apple silicon only.
 
-1. Get the DMG and its [checksum file](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.3/TideQuota-2.1.3-macOS.dmg.sha256) from the [2.1.3 release](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.3). Keep them together. In Terminal, run this command in that folder. Continue only if the image name is followed by `OK`. The official agent installer checks the image automatically.
+1. Get the DMG and its [checksum file](https://github.com/SHRaymondJ/TideQuota/releases/download/v2.1.4/TideQuota-2.1.4-macOS.dmg.sha256) from the [2.1.4 release](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.4). Keep them together. In Terminal, run this command in that folder. Continue only if the image name is followed by `OK`. The official agent installer checks the image automatically.
 
    ```sh
-   shasum -a 256 -c TideQuota-2.1.3-macOS.dmg.sha256
+   shasum -a 256 -c TideQuota-2.1.4-macOS.dmg.sha256
    ```
 
 2. Open the DMG, drag **TideQuota** to **Applications**, then open the installed copy. If an agent installed it, use the path it reported, usually `~/Applications/TideQuota.app`. For warnings, see [If macOS blocks the first launch](#if-macos-blocks-the-first-launch).
@@ -95,7 +95,7 @@ Both sizes refresh without opening a window. Click the orb for details. A timest
 
 - New installations default to **Smart**. After you view or refresh quotas, the app checks about every 2 minutes, then every 5 minutes after 10 minutes of inactivity and every 10 minutes after an hour. You can also choose 2, 5 or 10 minutes in **Settings → General**. Repeated failures slow retries for the affected service. Results appear as each service responds.
 - Account checks run separately. Codex watches for local sign-in file changes about every 12 seconds. Claude and Antigravity check their sign-in status about every 45 seconds and 105 seconds respectively. After switching, confirm the command-line login and click **Refresh all**.
-- A detected account switch clears that service’s reading and history. A temporary error can show a **Cached** reading with its original timestamp only when the account still matches. The orb expires at its limiting reset or after 30 minutes, whichever comes first. Other windows may still have usable readings. macOS schedules widget updates, so the widget may lag behind details.
+- A detected account switch clears that service’s reading and history. A temporary error can show a **Cached** reading with its original timestamp only when the account still matches. The orb shows **Stale** when its limiting window resets or the reading reaches 30 minutes, whichever comes first. Other windows may still have usable readings. macOS schedules widget updates, so the widget may lag behind details.
 - Close the window to keep syncing. **Quit** stops background checks. Launch at login, the desktop card and account label visibility are optional. Choose English, Chinese or the system language in Settings.
 
 ## Trends and alerts

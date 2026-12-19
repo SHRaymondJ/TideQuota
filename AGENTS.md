@@ -20,7 +20,7 @@ Use the logged-in user's account on **macOS 26+** (Apple silicon or Intel). No a
 (
   set -eu
   action=install
-  expected=3deea9d2b843c0971d431183ccf836cc1027c7eca1929afee995adc1885d08c0
+  expected=d78573577629e432cd81148c2f72525eba3c29a47b5f96d89469436fe04e6492
   work=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/TideQuota-agent.XXXXXXXX")
   trap '/bin/rm -f "$work/install.sh" && /bin/rmdir "$work"' EXIT
   /usr/bin/curl -q --fail --silent --show-error --location --retry 2 \
@@ -56,7 +56,7 @@ Each installer invocation prints one JSON object on stdout with `status`, `versi
 | 5 or 6 | `download_failed` or `verification_failed` | Retry a transient download error. Stop on a digest or signature failure. Never skip verification. |
 | 7 or 8 | `install_failed` or `launch_failed` | Report the message and run `--check` to see if a verified copy exists. |
 
-The installer checks the [v2.1.3 disk image](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.3) SHA-256, bundle IDs, versions and signed code hashes for both architectures of the app and widget. To use an existing official 2.1.3 download, add `--dmg "/absolute/path/to/file.dmg"` to the install or verify command only.
+The installer checks the [v2.1.4 disk image](https://github.com/SHRaymondJ/TideQuota/releases/tag/v2.1.4) SHA-256, bundle IDs, versions and signed code hashes for both architectures of the app and widget. To use an existing official 2.1.3 download, add `--dmg "/absolute/path/to/file.dmg"` to the install or verify command only.
 
 ## Existing installations · 已有安装
 
