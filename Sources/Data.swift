@@ -125,7 +125,7 @@ struct Reading: Codable, Equatable {
         if setup == .reviewFolder { return L("待设置","Set up") }
         if needsLogin == true { return L("请登录","Sign in") }
         if shouldRetry { return L("待重试","Retry") }
-        return observed == nil ? L("待同步", "Pending") : L("已过期", "Expired")
+        return observed == nil ? L("待同步", "Pending") : L("待更新", "Stale")
     }
     var shortPeriod: String {
         windows?.first { $0.title == period && $0.reset == reset }?.shortTitle ?? period

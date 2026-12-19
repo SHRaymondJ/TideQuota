@@ -105,6 +105,44 @@ enum UpdateFailure: Error { case metadata, network, verification, location, repl
 
 enum UpdateInstaller {
     private static let fm = FileManager.default
+    private static let stagingPrefix = ".TideQuota-"
+    static let widgetSuffix = "/TideQuota.app/Contents/PlugIns/TideWidget.appex/Contents/MacOS/TideWidget"
+
+    // The previous updater moves the swapped bundle to Trash as soon as the new app
+    // launches. Match either location by executable path, without opening the Trash.
+    static func isRetiredWidget(_ executable: String, beside app: URL, trash: URL) -> Bool {
+        guard executable.hasSuffix(widgetSuffix) else { return false }
+        let directory = executable.dropLast(widgetSuffix.count)
+        for parent in [app.deletingLastPathComponent(), trash] {
+            let prefix = parent.path + "/" + stagingPrefix
+            if directory.hasPrefix(prefix),
+               UUID(uuidString: String(directory.dropFirst(prefix.count))) != nil { return true }
+        }
+        return false
+    }
+
+    // Widget extensions are launched by macOS and are not NSRunningApplications.
+    // Only on an upgrade, retire this user's extension still mapped to the old copy.
+    static func retirePreviousWidgets(beside app: URL, trash: URL) -> Int {
+        let scope = UInt32(PROC_UID_ONLY), uid = getuid()
+        let size = proc_listpids(scope, uid, nil, 0)
+        guard size > 0 else { return 0 }
+        let stride = MemoryLayout<pid_t>.stride
+        var pids = [pid_t](repeating: 0, count: Int(size) / stride + 32)
+        let bytes = pids.withUnsafeMutableBytes { proc_listpids(scope, uid, $0.baseAddress, Int32($0.count)) }
+        guard bytes > 0 else { return 0 }
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let capacity = UInt32(buffer.count)
+        var retired = 0
+        for pid in pids.prefix(Int(bytes) / stride) where pid > 1 && pid != getpid() {
+            guard proc_name(pid, &buffer, capacity) > 0, String(cString: buffer) == "TideWidget",
+                  proc_pidpath(pid, &buffer, capacity) > 0,
+                  isRetiredWidget(String(cString: buffer), beside: app, trash: trash) else { continue }
+            if kill(pid, SIGTERM) == 0 { retired += 1 }
+        }
+        return retired
+    }
+
     static func supported(_ app: URL) -> Bool {
         let home = fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications")
         let dir = app.deletingLastPathComponent().standardizedFileURL
@@ -144,7 +182,7 @@ enum UpdateInstaller {
     static func stage(_ data:Data, release:TideRelease, signature:Data, beside app:URL) throws -> URL {
         try release.verify(data,signature:signature)
         let parent = app.deletingLastPathComponent()
-        let work = parent.appendingPathComponent(".TideQuota-\(UUID().uuidString)",isDirectory:true)
+        let work = parent.appendingPathComponent(stagingPrefix + UUID().uuidString,isDirectory:true)
         try fm.createDirectory(at:work,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
         let image = work.appendingPathComponent("TideQuota.dmg")
         let volume = work.appendingPathComponent("volume")

@@ -127,6 +127,54 @@ enum Test {
         check(try Data(contentsOf: marker(staged)) == new)
     }
 
+    static func widgetHandoff() throws {
+        // proc_pidpath returns the physical path, including /private on macOS.
+        guard let physical = realpath(fm.temporaryDirectory.path, nil) else { throw UpdateFailure.location }
+        defer { free(physical) }
+        let temp = URL(fileURLWithPath: String(cString: physical))
+        let root = temp.appendingPathComponent(UUID().uuidString)
+        let app = root.appendingPathComponent("TideQuota.app")
+        let trash = root.appendingPathComponent(".Trash")
+        let stage = ".TideQuota-" + UUID().uuidString
+        let old = root.appendingPathComponent(stage + "/TideQuota.app")
+        let executable = root.path + UpdateInstaller.widgetSuffix
+        func matches(_ path: String) -> Bool {
+            UpdateInstaller.isRetiredWidget(path, beside: app, trash: trash)
+        }
+        check(!matches(executable))
+        check(!matches(root.path + "/.TideQuota-fake" + UpdateInstaller.widgetSuffix))
+        check(!matches(root.path + "/other/" + stage + UpdateInstaller.widgetSuffix))
+        check(!matches(trash.path + "/" + stage + UpdateInstaller.widgetSuffix + "-other"))
+        check(matches(root.path + "/" + stage + UpdateInstaller.widgetSuffix))
+        check(matches(trash.path + "/" + stage + UpdateInstaller.widgetSuffix))
+
+        // Use a disposable copy of this test runner, never an installed extension.
+        let child = Process()
+        defer {
+            if child.isRunning { child.terminate(); child.waitUntilExit() }
+            try? fm.removeItem(at: root)
+        }
+        let binary = URL(fileURLWithPath: executable)
+        try fm.createDirectory(at: binary.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.copyItem(at: URL(fileURLWithPath: CommandLine.arguments[0]), to: binary)
+        try fm.createDirectory(at: old, withIntermediateDirectories: true)
+        child.executableURL = binary
+        child.arguments = ["--widget-fixture"]
+        try child.run()
+        func retire() -> Int { UpdateInstaller.retirePreviousWidgets(beside: app, trash: trash) }
+        check(retire() == 0 && child.isRunning)
+        try UpdateInstaller.swap(app, old)
+        try UpdateInstaller.swap(app, old) // failed launch: the original must keep running
+        check(retire() == 0 && child.isRunning)
+        try UpdateInstaller.swap(app, old)
+        try fm.createDirectory(at: trash, withIntermediateDirectories: true)
+        try fm.moveItem(at: old.deletingLastPathComponent(), to: trash.appendingPathComponent(stage))
+        check(retire() == 1)
+        child.waitUntilExit()
+        check(child.terminationReason == .uncaughtSignal && child.terminationStatus == SIGTERM)
+        check(retire() == 0)
+    }
+
     static func locations() throws {
         // Only the test runner's disposable home qualifies. Never create a real Applications directory.
         guard let tmp = ProcessInfo.processInfo.environment["TMPDIR"] else { return }
@@ -154,10 +202,15 @@ enum Test {
     }
 
     static func main() throws {
+        if CommandLine.arguments.contains("--widget-fixture") {
+            Thread.sleep(forTimeInterval: 10)
+            return
+        }
         transferTimeouts()
         try metadata()
         try signatures()
         try exchange()
+        try widgetHandoff()
         try locations()
         print("Update offline checks passed.")
     }

@@ -136,6 +136,19 @@ final class Agent: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             return
         }
         UNUserNotificationCenter.current().delegate = self
+        if CommandLine.arguments.contains("--after-update"), store.supportsInstall {
+            let app = Bundle.main.bundleURL
+            let trash = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash")
+            let retired = UpdateInstaller.retirePreviousWidgets(beside: app, trash: trash)
+            // Check once more in case the old updater was still moving its bundle.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                let late = UpdateInstaller.retirePreviousWidgets(beside: app, trash: trash)
+                guard retired + late > 0 else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+            }
+        }
         store.setupServices()
         store.inspectSettings()
         if !store.busy { store.refresh(true) }

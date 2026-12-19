@@ -2,6 +2,13 @@
 
 [English overview](README.md) · [中文首页](README.zh-CN.md)
 
+## v2.1.4
+
+[Release notes · 版本说明](Docs/v2.1.4.md)
+
+- Fixed a widget that could keep showing old readings after an in-app update. Outdated readings now say **Stale**. Account sign-in has a separate message.
+- 修复应用内升级后小组件可能一直停在旧读数的问题。读数失效时显示「待更新」，需要重新登录时仍显示「请登录」。
+
 ## v2.1.3
 
 [Release notes · 版本说明](Docs/v2.1.3.md)

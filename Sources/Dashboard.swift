@@ -79,8 +79,7 @@ private struct ProviderRow: View {
         let status: String = {
             if busy { return L("正在同步","Syncing") }
             if row.cached == true { return L("上次 ","Last ") + last }
-            if row.needsLogin == true || row.shouldRetry { return row.label }
-            if row.observed != nil && row.percent == nil { return L("已过期","Expired") }
+            if row.needsLogin == true || row.shouldRetry || (row.observed != nil && row.percent == nil) { return row.label }
             return last.isEmpty ? L("待连接","Not ready") : L(last+" 更新","Updated "+last)
         }()
         HStack(spacing:19) {

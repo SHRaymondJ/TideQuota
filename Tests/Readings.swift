@@ -78,10 +78,13 @@ enum ReadingChecks {
         precondition(secondaryReset.validated(at:late).percent == nil)
         let after = read(5, 80, late).validated(at:early)
         precondition(after.percent == nil && after.windows?.first?.label == "80%")
+        precondition(after.label == L("待更新", "Stale"))
         precondition(after.validated(at:late).windows?.isEmpty == true)
         let unknown = read(70, 15, nil)
         precondition(unknown.validated(at:now.addingTimeInterval(1799)).label == "15%")
         precondition(unknown.validated(at:now.addingTimeInterval(1800)).percent == nil)
+        precondition(unknown.validated(at:now.addingTimeInterval(1800)).label == L("待更新", "Stale"))
+        precondition(Reading.unavailable("Codex").label == L("待同步", "Pending"))
         precondition(unknown.validated(at:now.addingTimeInterval(-301)).percent == nil)
         let one = QuotaCommand.reading("Codex", [.init(title:"90m",left:4,reset:nil,minutes:90)], "", now:now)!
         precondition(!one.hasMissingWindow && one.shortPeriod == L("90分钟","90m"))
